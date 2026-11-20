@@ -39,7 +39,6 @@ body,
   font-family: var(--font-pixel);
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: grayscale;
-  touch-action: none;
 }
 
 /* ==========================================================================
@@ -757,7 +756,30 @@ img,
 
 /* ==========================================================================
    Original Late-Night Pixel-Art Phone Messenger ("NightLine" — Chapter 2)
+   Smooth phone zoom-in on open & smooth zoom-out on close
    ========================================================================== */
+
+@keyframes phoneZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes phoneZoomOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
 
 .phone-backdrop {
   position: fixed;
@@ -769,6 +791,12 @@ img,
   justify-content: center;
   padding: 12px;
   touch-action: none;
+  transition: opacity 0.22s ease-out;
+}
+
+.phone-backdrop.is-closing {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .phone-device {
@@ -784,6 +812,12 @@ img,
     0 0 0 3px #090812,
     0 18px 44px rgba(0, 0, 0, 0.82);
   overflow: hidden;
+  transform-origin: center center;
+  animation: phoneZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.phone-device.is-closing {
+  animation: phoneZoomOut 0.2s cubic-bezier(0.7, 0, 0.84, 0) forwards;
 }
 
 .phone-device.is-june5 {

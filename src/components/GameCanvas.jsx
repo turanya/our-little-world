@@ -20,12 +20,19 @@ export default function GameCanvas({ onGameReady }) {
       const game = new Phaser.Game(config);
       gameRef.current = game;
 
+      if (typeof window !== 'undefined') {
+        window.__PHASER_GAME__ = game;
+      }
+
       if (onGameReady) {
         onGameReady(game);
       }
     }
 
     return () => {
+      if (typeof window !== 'undefined' && window.__PHASER_GAME__ === gameRef.current) {
+        window.__PHASER_GAME__ = null;
+      }
       if (gameRef.current) {
         // Destroy the game instance and remove the canvas cleanly
         gameRef.current.destroy(true);

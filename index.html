@@ -28,12 +28,6 @@
           if (isNaN(z) || z < 1.0 || z > 1.8) {
             localStorage.removeItem(key);
           }
-          // Prevent browser-level pinch/double-tap zoom on mobile (gets stuck after phone modal)
-          document.addEventListener('touchmove', function(e) {
-            if (e.touches && e.touches.length > 1) e.preventDefault();
-          }, { passive: false });
-          document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
-          document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
           if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
             if ('serviceWorker' in navigator) {
               navigator.serviceWorker.getRegistrations().then(function(regs) {

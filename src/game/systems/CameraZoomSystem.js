@@ -80,6 +80,7 @@ export default class CameraZoomSystem {
     this.pinchInitialDistance = null;
     this.pinchInitialZoom = null;
     this.modalCloseGracePeriodUntil = 0;
+    this.savedCameraState = null;
 
     // Bound listeners for clean destruction
     this.handleWheel = this.handleWheel.bind(this);
@@ -93,16 +94,31 @@ export default class CameraZoomSystem {
 
     this.bindEvents();
 
-    // Auto-reset camera zoom to normal 1.00x whenever phone chat or journal opens OR closes,
-    // ensuring the main screen always returns to standard view.
+    // Preserve the original game camera state before phone chat or journal opens,
+    // and restore it reliably when closed. The background game world behind the modal
+    // remains visually unchanged without being shifted, cropped, or forced into an arbitrary reset.
     this.unsubscribeStory = storyManager.subscribe((type, detail) => {
       if (type === 'phone' || type === 'journal') {
-        this.resetZoom();
-        this.activeTouches.clear();
-        this.pinchInitialDistance = null;
-        this.pinchInitialZoom = null;
-        if (!detail?.isOpen && !detail?.modalOpen) {
-          this.modalCloseGracePeriodUntil = Date.now() + 600;
+        const isOpening = Boolean(detail?.isOpen || detail?.modalOpen);
+        if (isOpening) {
+          if (!this.savedCameraState) {
+            this.savedCameraState = {
+              currentZoom: this.currentZoom,
+              targetZoom: this.targetZoom,
+            };
+          }
+        } else {
+          if (this.savedCameraState) {
+            this.targetZoom = this.savedCameraState.targetZoom;
+            this.currentZoom = this.savedCameraState.currentZoom;
+            this.applyZoom(this.currentZoom);
+            this.notifyListeners(this.targetZoom);
+            this.savedCameraState = null;
+          }
+          this.activeTouches.clear();
+          this.pinchInitialDistance = null;
+          this.pinchInitialZoom = null;
+          this.modalCloseGracePeriodUntil = Date.now() + 300;
         }
       }
     });
@@ -189,31 +205,29 @@ export default class CameraZoomSystem {
 
   handleWindowKeyDown(e) {
     if (e.repeat) return;
+    if (storyManager.isModalOpen()) return;
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea') return;
 
     const key = e.key;
     if (key === '+' || key === '=' || key === 'z' || key === 'Z') {
-      if (!storyManager.isModalOpen() && Date.now() >= this.modalCloseGracePeriodUntil) {
+      if (Date.now() >= this.modalCloseGracePeriodUntil) {
         this.zoomIn();
       }
     } else if (key === '-' || key === '_' || key === 'x' || key === 'X') {
-      // Zooming out to normal screen is ALWAYS allowed
       this.zoomOut();
     } else if (key === '0' || key === 'c' || key === 'C') {
-      // Resetting to normal screen fit is ALWAYS allowed
       this.resetZoom();
     }
   }
 
   handleWheel(pointer, gameObjects, deltaX, deltaY) {
+    if (storyManager.isModalOpen()) return;
     if (deltaY < 0) {
-      // Zoom in only when no modal is open and modal close grace period has elapsed
-      if (!storyManager.isModalOpen() && Date.now() >= this.modalCloseGracePeriodUntil) {
+      if (Date.now() >= this.modalCloseGracePeriodUntil) {
         this.zoomIn();
       }
     } else if (deltaY > 0) {
-      // Zoom out to normal screen fit is ALWAYS allowed
       this.zoomOut();
     }
   }
@@ -283,6 +297,7 @@ export default class CameraZoomSystem {
    * Decreases zoom by one step. If at or near normal fit (1.00x), enforces standard view.
    */
   zoomOut() {
+    if (storyManager.isModalOpen()) return;
     if (this.targetZoom <= this.minZoom + 0.01) {
       this.resetZoom();
       return;
@@ -294,6 +309,7 @@ export default class CameraZoomSystem {
    * Resets zoom to default 1.00x normal fit instantly and locks UI coordinates to (0, 0).
    */
   resetZoom() {
+    if (storyManager.isModalOpen()) return;
     this.targetZoom = this.defaultZoom;
     this.currentZoom = this.defaultZoom;
     setStoredZoom(this.defaultZoom);
@@ -307,6 +323,7 @@ export default class CameraZoomSystem {
    * @param {boolean} [smooth=true]
    */
   setZoom(value, smooth = true) {
+    if (storyManager.isModalOpen()) return;
     const clamped = Phaser.Math.Clamp(
       Math.round(value * 100) / 100,
       this.minZoom,
@@ -325,9 +342,11 @@ export default class CameraZoomSystem {
   /**
    * Called in scene update(time, delta) to smoothly interpolate zoom.
    * Defensively enforces normal fit: zoom can NEVER drop below 1.00x.
+   * Keeps camera state frozen while modal is active.
    * @param {number} delta
    */
   update(delta = 16.66) {
+    if (storyManager.isModalOpen()) return;
     if (this.currentZoom < 1.00 || this.targetZoom < 1.00) {
       this.currentZoom = 1.00;
       this.targetZoom = 1.00;
@@ -435,5 +454,6 @@ export default class CameraZoomSystem {
     this.uiElements = [];
     this.listeners = [];
     this.activeTouches.clear();
+    this.savedCameraState = null;
   }
 }

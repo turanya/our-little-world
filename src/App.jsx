@@ -16,33 +16,11 @@ export default function App() {
       localStorage.removeItem('our_little_world_zoom_v1');
     } catch {}
 
-    // Prevent browser-level pinch/double-tap zoom that gets stuck after phone modal closes
-    const preventBrowserZoom = (e) => {
-      if (e.touches && e.touches.length > 1) {
-        e.preventDefault();
-      }
-    };
-    const preventGesture = (e) => {
-      e.preventDefault();
-    };
-
-    document.addEventListener('touchmove', preventBrowserZoom, { passive: false });
-    document.addEventListener('gesturestart', preventGesture, { passive: false });
-    document.addEventListener('gesturechange', preventGesture, { passive: false });
-    document.addEventListener('gestureend', preventGesture, { passive: false });
-
     registerServiceWorker({
       onUpdateReady: (applyFn) => {
         setApplySwUpdate(() => applyFn);
       },
     });
-
-    return () => {
-      document.removeEventListener('touchmove', preventBrowserZoom);
-      document.removeEventListener('gesturestart', preventGesture);
-      document.removeEventListener('gesturechange', preventGesture);
-      document.removeEventListener('gestureend', preventGesture);
-    };
   }, []);
 
   const handleGameReady = useCallback((game) => {

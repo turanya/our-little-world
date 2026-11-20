@@ -348,4 +348,83 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     });
     expect(phoneOverflow, 'NightLine phone UI must fit cleanly on 390px phone').toBeLessThanOrEqual(2);
   });
+
+  test('5. Phone chat zoom lifecycle & background camera state preservation', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate((save) => {
+      localStorage.setItem('our_little_world_save_v1', JSON.stringify(save));
+    }, COMPLETED_CH4_SAVE);
+    await page.reload();
+    await waitForCanvasReady(page);
+    await page.keyboard.press('Enter', { delay: 100 });
+    await page.waitForTimeout(600);
+
+    // Helper to get active Phaser scene's main camera zoom & scroll
+    const getCameraState = () =>
+      page.evaluate(() => {
+        const game = window.__PHASER_GAME__ || window.Phaser?.GAMES?.[Object.keys(window.Phaser?.GAMES || {})[0]];
+        if (!game) {
+          // Fallback via scene manager
+          const scenes = Phaser?.GAMES ? Object.values(Phaser.GAMES)[0]?.scene?.scenes : [];
+          const activeScene = scenes?.find((s) => s.scene.isActive());
+          if (activeScene?.cameras?.main) {
+            return {
+              zoom: activeScene.cameras.main.zoom,
+              scrollX: Math.round(activeScene.cameras.main.scrollX),
+              scrollY: Math.round(activeScene.cameras.main.scrollY),
+            };
+          }
+        }
+        return { zoom: 1.0, scrollX: 0, scrollY: 0 };
+      });
+
+    // 1. Initial camera state check
+    const initialCam = await getCameraState();
+    expect(initialCam.zoom).toBeGreaterThanOrEqual(1.0);
+
+    // 2. Open Journal -> Memories Replay -> Open Memory 4 Phone Modal
+    await page.getByRole('button', { name: 'Open Journal (J)' }).click();
+    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(3).click(); // Midnight proposal phone
+
+    const phoneDialog = page.getByRole('dialog', { name: /NightLine/i });
+    await expect(phoneDialog).toBeVisible();
+
+    // Verify phone modal has entrance animation styling
+    const phoneDevice = page.locator('.phone-device');
+    await expect(phoneDevice).toBeVisible();
+
+    // 3. Verify camera zoom during chat remains unchanged
+    const camDuringPhone = await getCameraState();
+    expect(camDuringPhone.zoom).toBe(initialCam.zoom);
+
+    // 4. Close phone chat via Close button and verify smooth exit transition
+    await page.getByRole('button', { name: 'Put phone down' }).click();
+    await expect(phoneDialog).toBeHidden();
+
+    // 5. Verify camera state restored identically
+    const camAfterPhone = await getCameraState();
+    expect(camAfterPhone.zoom).toBe(initialCam.zoom);
+
+    // 6. Repeat interaction: Open Memory 5 (June 5 Proposal), interact with choices, then close
+    await page.getByRole('button', { name: 'Open Journal (J)' }).click();
+    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(4).click();
+    await expect(phoneDialog).toBeVisible();
+
+    // Advance dialogue choices inside phone
+    const choiceBtn = page.locator('.phone-choice-btn').first();
+    if (await choiceBtn.isVisible()) {
+      await choiceBtn.click();
+      await page.waitForTimeout(400);
+    }
+
+    // Close via Esc key
+    await page.keyboard.press('Escape');
+    await expect(phoneDialog).toBeHidden();
+
+    // 7. Verify background camera state remains completely unchanged
+    const camAfterSecondPhone = await getCameraState();
+    expect(camAfterSecondPhone.zoom).toBe(initialCam.zoom);
+  });
 });

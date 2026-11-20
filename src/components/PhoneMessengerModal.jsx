@@ -45,8 +45,11 @@ export default function PhoneMessengerModal() {
   const [isTyping, setIsTyping] = useState(false);
   const [chosenFlags, setChosenFlags] = useState({});
   const [fontScale, setFontScale] = useState(1);
+  const [isClosing, setIsClosing] = useState(false);
+  const backdropRef = useRef(null);
   const chatScrollRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const pinchRef = useRef({ distance: null, startScale: 1 });
 
   const handleTouchStart = useCallback((e) => {
@@ -86,14 +89,23 @@ export default function PhoneMessengerModal() {
     }
   }, []);
 
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
   // Initialize / reset local phone state whenever a new phone session opens
   useEffect(() => {
     const unsub = storyManager.subscribe((type) => {
       if (type === 'phone' || type === 'reset') {
         clearTypingTimer();
+        clearCloseTimer();
         const nextSession = storyManager.activePhoneSession;
         const cfg = nextSession ? PHONE_EVENT_CONFIGS[nextSession.eventId] : null;
         setSession(cfg ? { ...nextSession } : null);
+        setIsClosing(false);
         if (cfg) {
           const firstStage = cfg.stages[0];
           setStageIndex(0);
@@ -106,9 +118,23 @@ export default function PhoneMessengerModal() {
     });
     return () => {
       clearTypingTimer();
+      clearCloseTimer();
       unsub();
     };
-  }, [clearTypingTimer]);
+  }, [clearTypingTimer, clearCloseTimer]);
+
+  // Isolate native wheel events from bubbling to Phaser or window while phone modal is open
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!el) return;
+    const blockWheel = (e) => {
+      e.stopPropagation();
+    };
+    el.addEventListener('wheel', blockWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', blockWheel);
+    };
+  }, [session]);
 
   // Auto-scroll message feed as new bubbles appear
   useEffect(() => {
@@ -120,50 +146,40 @@ export default function PhoneMessengerModal() {
   const activeConfig = session ? PHONE_EVENT_CONFIGS[session.eventId] : null;
   const stages = activeConfig ? activeConfig.stages : [];
 
+  // Smooth phone zoom-out exit on close button or ESC
   const handleClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
     clearTypingTimer();
-    setFontScale(1);
-    // Reset any stuck browser-level zoom
-    try {
-      window.scrollTo(0, 0);
-      if (window.visualViewport && window.visualViewport.scale !== 1) {
-        // Force viewport back to normal by toggling the meta viewport
-        const meta = document.querySelector('meta[name="viewport"]');
-        if (meta) {
-          const original = meta.getAttribute('content');
-          meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
-          setTimeout(() => meta.setAttribute('content', original), 50);
-        }
-      }
-    } catch {}
     audioSystem.playDialogueClose();
-    storyManager.closePhoneSession();
-  }, [clearTypingTimer]);
 
+    closeTimerRef.current = setTimeout(() => {
+      setFontScale(1);
+      setIsClosing(false);
+      storyManager.closePhoneSession();
+    }, 200);
+  }, [isClosing, clearTypingTimer]);
+
+  // Smooth phone zoom-out exit on completing reflection
   const handleCompleteReflection = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
     clearTypingTimer();
-    setFontScale(1);
-    // Reset any stuck browser-level zoom
-    try {
-      window.scrollTo(0, 0);
-      if (window.visualViewport && window.visualViewport.scale !== 1) {
-        const meta = document.querySelector('meta[name="viewport"]');
-        if (meta) {
-          const original = meta.getAttribute('content');
-          meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
-          setTimeout(() => meta.setAttribute('content', original), 50);
-        }
-      }
-    } catch {}
+    audioSystem.playDialogueClose();
+
     if (session && activeConfig && !session.replay) {
       Object.entries(chosenFlags).forEach(([k, v]) => {
         storyManager.setFlag(k, v);
       });
       activeConfig.onComplete(storyManager);
     }
-    audioSystem.playDialogueClose();
-    storyManager.closePhoneSession();
-  }, [clearTypingTimer, session, activeConfig, chosenFlags]);
+
+    closeTimerRef.current = setTimeout(() => {
+      setFontScale(1);
+      setIsClosing(false);
+      storyManager.closePhoneSession();
+    }, 200);
+  }, [isClosing, clearTypingTimer, session, activeConfig, chosenFlags]);
 
   const handleSelectChoice = useCallback(
     (choice) => {
@@ -241,14 +257,15 @@ export default function PhoneMessengerModal() {
 
   return (
     <div
-      className="phone-backdrop"
+      ref={backdropRef}
+      className={`phone-backdrop ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={activeConfig.ariaLabel}
       onWheel={(e) => e.stopPropagation()}
     >
       <div
-        className={`phone-device ${activeConfig.themeClass}`}
+        className={`phone-device ${activeConfig.themeClass} ${isClosing ? 'is-closing' : ''}`}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}

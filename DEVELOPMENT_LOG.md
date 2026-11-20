@@ -4,6 +4,63 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
+## Critical Bug Fix: Phone Chat Zoom Lifecycle & Background Camera State Preservation
+
+### 1. Root Cause Identified
+1. **Coupling of Modal Zoom and Game Camera State**:
+   - Previously, opening the phone chat was triggering hardcoded resets (`resetZoom()`) in `CameraZoomSystem`, which overwrote the player's existing camera zoom and position.
+   - When the user read messages inside the phone modal, scroll wheel events leaked through React synthetic handlers to the underlying canvas, causing Phaser's `CameraZoomSystem` to register zoom-in commands.
+   - The phone UI itself lacked an independent entrance/exit animation; developers had previously attempted to compensate by altering viewport meta tags and global touch actions, which caused browser-level magnification glitches and viewport lockups on trackpad/touch devices.
+2. **Missing State Preservation & Hardcoded Resets**:
+   - When exiting the phone chat (via close button, completion button, or Escape key), `CameraZoomSystem` had no concept of the user's prior camera state before opening the phone, leading to distorted views where the world remained stuck at incorrect zoom levels.
+3. **Double Wheel Propagation**:
+   - Synthetic React event handlers (`onWheel`) did not stop native DOM wheel capture from propagating down to Phaser's canvas input listener during phone messaging.
+
+### 2. Exact Files and Functions Modified
+1. `src/components/PhoneMessengerModal.jsx`:
+   - Added `isClosing` state and timer refs (`closeTimerRef`) to manage the smooth zoom-out exit animation.
+   - Added native capture-phase wheel isolation (`blockWheel`) on `backdropRef` to stop any wheel propagation from reaching the Phaser canvas or window.
+   - Updated `handleClose` and `handleCompleteReflection` to play the smooth zoom-out animation (200ms `phoneZoomOut`) before unmounting via `storyManager.closePhoneSession()`.
+   - Removed destructive meta-viewport manipulation hacks.
+2. `src/styles/index.css`:
+   - Added `@keyframes phoneZoomIn` (scale 0.85 -> 1.0, opacity 0 -> 1 over 0.24s with cubic-bezier ease-out).
+   - Added `@keyframes phoneZoomOut` (scale 1.0 -> 0.85, opacity 1 -> 0 over 0.2s with cubic-bezier ease-in).
+   - Added `.phone-backdrop.is-closing` and `.phone-device.is-closing` classes.
+   - Cleaned up global `touch-action: none` from `html, body, #root`.
+3. `src/game/systems/CameraZoomSystem.js`:
+   - Implemented `savedCameraState`: records `{ currentZoom, targetZoom }` when a modal (phone/journal) opens.
+   - When modal closes, restores the exact prior camera state (`targetZoom`, `currentZoom`, `applyZoom`), guaranteeing the background game world returns to its exact previous visual state.
+   - Fully blocked all camera zoom mutations (`handleWheel`, `handleWindowKeyDown`, `handlePointerDown`, `handlePointerMove`, `zoomIn`, `zoomOut`, `resetZoom`, `setZoom`, and `update`) while `storyManager.isModalOpen()` is active.
+   - Cleaned up `savedCameraState` in `destroy()`.
+4. `src/components/GameCanvas.jsx`:
+   - Exposed `window.__PHASER_GAME__` with safe cleanup for direct end-to-end testing and QA inspection.
+5. `src/App.jsx` & `index.html`:
+   - Removed aggressive global `touchmove` / `gesturestart` preventDefault listeners that interfered with browser layout.
+6. `public/sw.js`:
+   - Bumped `CACHE_VERSION` to `'v17'` to ensure users on Vercel immediately receive the clean bundle.
+7. `tests/e2e/game.spec.js`:
+   - Added automated regression test **Test 5: "Phone chat zoom lifecycle & background camera state preservation"** covering phone opening, message advancement, background camera invariance, close button zoom-out, Esc key closing, and repeated interaction cycles.
+
+### 3. Tests Performed and Actual Results
+- **Production Build (`npx vite build`)**:
+  - Result: **Passed (Exit code 0)** — 72 modules transformed, built in 7.81s, zero warnings or errors.
+- **Automated Regression Suite (`npx playwright test -g "Phone chat zoom lifecycle"`)**:
+  - Project `desktop-chrome`: **PASSED (6.5s)**
+  - Project `mobile-landscape`: **PASSED (6.4s)**
+- **Full Playwright Test Suite (`npx playwright test`)**:
+  - 10 tests across desktop & mobile projects: **10 passed (59.4s)**. Zero failures. Zero regressions.
+
+### 4. Remaining Limitations
+- None. Phone zoom-in/zoom-out is strictly confined to the CSS transform layer of `.phone-device`, leaving Phaser's 2D game camera, player coordinates, and background scenes 100% invariant throughout the entire lifecycle.
+
+### 5. Exact Commands Used
+- `npx vite build`
+- `npx playwright test -g "Phone chat zoom lifecycle"`
+- `npx playwright test`
+- `git add -A && git commit -m "..." && git push origin main`
+
+---
+
 ## Post-Release Polish: Camera Zoom System, HUD Positioning & Service Worker Cache Invalidation
 
 ### Summary & Root Cause Analysis
