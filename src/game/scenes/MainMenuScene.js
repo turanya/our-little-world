@@ -70,22 +70,13 @@ export default class MainMenuScene extends Phaser.Scene {
     this.bgGraphics = this.add.graphics();
     this.renderBackground(width, height);
 
-    // Title & Subtitle
+    // Title
     this.add
-      .text(width / 2, height / 2 - 86, 'OUR LITTLE WORLD', {
+      .text(width / 2, height / 2 - 72, 'OUR LITTLE WORLD', {
         fontFamily: '"Courier New", Courier, monospace',
         fontSize: '28px',
         color: '#fdf6e2',
         fontStyle: 'bold',
-        align: 'center',
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(width / 2, height / 2 - 56, 'BPUT Campus • CUPGS • Hanuman Vatika', {
-        fontFamily: '"Courier New", Courier, monospace',
-        fontSize: '12px',
-        color: '#e59866',
         align: 'center',
       })
       .setOrigin(0.5);
