@@ -24,6 +24,8 @@ export default class HUDSystem {
     this.showMinimap = options.showMinimap !== false;
     this.subtitle = options.subtitle || 'BPUT Campus • Chhend, Rourkela';
     this.story = options.story || storyManager;
+    this.zoomSystem = options.zoomSystem || this.scene.zoomSystem || null;
+    this.unsubscribeZoom = null;
 
     this.currentZone = '';
     this.isMinimapVisible = this.showMinimap;
@@ -35,6 +37,7 @@ export default class HUDSystem {
     this.createLocationBadge();
     this.createQuestTracker();
     this.createControlsHint();
+    this.createZoomWidget();
     if (this.showMinimap) {
       this.createCampusMinimap();
     }
@@ -182,8 +185,8 @@ export default class HUDSystem {
       ? ' | [F] End Walk'
       : '';
     const label = this.showMinimap
-      ? `[WASD] Move | [E] Act | [J] Journal | [M] Map | ${sfxLabel}${walkTag}`
-      : `[WASD] Move | [E] Act | [J] Journal | ${sfxLabel}${walkTag}`;
+      ? `[WASD] Move | [E] Act | [J] Journal | [M] Map | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`
+      : `[WASD] Move | [E] Act | [J] Journal | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`;
 
     this.hintText.setText(label);
     const w = Math.max(220, this.hintText.width + 16);
@@ -194,6 +197,112 @@ export default class HUDSystem {
     this.hintBg.fillRoundedRect(-w, 0, w, 22, 6);
     this.hintBg.lineStyle(1, 0x3d3554, 0.85);
     this.hintBg.strokeRoundedRect(-w, 0, w, 22, 6);
+  }
+
+  /**
+   * Compact pixel-art Zoom Pill: [-] 1.0x [+]
+   * Allows 1-click zooming on laptop trackpads and mobile touch screens,
+   * with clickable [1.0x] to instantly reset to standard view.
+   */
+  createZoomWidget() {
+    this.zoomWidgetContainer = this.scene.add.container(320, 16);
+
+    const pillBg = this.scene.add.graphics();
+    pillBg.fillStyle(0x0c0a14, 0.45);
+    pillBg.fillRoundedRect(-38, -10, 76, 20, 5);
+    pillBg.fillStyle(0x1a162b, 0.92);
+    pillBg.fillRoundedRect(-39, -11, 76, 20, 5);
+    pillBg.lineStyle(1.5, 0x4a4266, 0.9);
+    pillBg.strokeRoundedRect(-39, -11, 76, 20, 5);
+
+    // Minus button [-]
+    this.minusBtn = this.scene.add.text(-26, 0, '–', {
+      fontFamily: '"Courier New", Courier, monospace',
+      fontSize: '12px',
+      color: '#fdf6e2',
+      fontStyle: 'bold',
+      align: 'center',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    this.minusBtn.on('pointerover', () => {
+      if (this.minusBtn.alpha > 0.5) this.minusBtn.setColor('#fce068');
+    });
+    this.minusBtn.on('pointerout', () => this.minusBtn.setColor('#fdf6e2'));
+    this.minusBtn.on('pointerdown', (pointer, localX, localY, event) => {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const zoom = this.zoomSystem || this.scene.zoomSystem;
+      if (zoom) zoom.zoomOut();
+    });
+
+    // Zoom level text badge [1.0x] (clickable to reset to normal fit)
+    this.zoomText = this.scene.add.text(0, 0, '1.0x', {
+      fontFamily: '"Courier New", Courier, monospace',
+      fontSize: '9px',
+      color: '#f2c14e',
+      fontStyle: 'bold',
+      align: 'center',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    this.zoomText.on('pointerover', () => this.zoomText.setColor('#fff4cc'));
+    this.zoomText.on('pointerout', () => this.zoomText.setColor('#f2c14e'));
+    this.zoomText.on('pointerdown', (pointer, localX, localY, event) => {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const zoom = this.zoomSystem || this.scene.zoomSystem;
+      if (zoom) zoom.resetZoom();
+    });
+
+    // Plus button [+]
+    this.plusBtn = this.scene.add.text(26, 0, '+', {
+      fontFamily: '"Courier New", Courier, monospace',
+      fontSize: '12px',
+      color: '#fdf6e2',
+      fontStyle: 'bold',
+      align: 'center',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    this.plusBtn.on('pointerover', () => {
+      if (this.plusBtn.alpha > 0.5) this.plusBtn.setColor('#fce068');
+    });
+    this.plusBtn.on('pointerout', () => this.plusBtn.setColor('#fdf6e2'));
+    this.plusBtn.on('pointerdown', (pointer, localX, localY, event) => {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const zoom = this.zoomSystem || this.scene.zoomSystem;
+      if (zoom) zoom.zoomIn();
+    });
+
+    this.zoomWidgetContainer.add([pillBg, this.minusBtn, this.zoomText, this.plusBtn]);
+    this.hudContainer.add(this.zoomWidgetContainer);
+
+    if (this.zoomSystem) {
+      this.hookZoomSystem(this.zoomSystem);
+    }
+  }
+
+  setZoomSystem(zoomSystem) {
+    this.zoomSystem = zoomSystem;
+    this.hookZoomSystem(zoomSystem);
+  }
+
+  hookZoomSystem(zoomSystem) {
+    if (this.unsubscribeZoom) {
+      this.unsubscribeZoom();
+      this.unsubscribeZoom = null;
+    }
+    if (zoomSystem && typeof zoomSystem.onZoomChange === 'function') {
+      this.unsubscribeZoom = zoomSystem.onZoomChange((z) => {
+        if (this.zoomText) {
+          this.zoomText.setText(`${z.toFixed(1)}x`);
+        }
+        if (this.minusBtn) {
+          const atMin = z <= (zoomSystem.minZoom || 1.0) + 0.01;
+          this.minusBtn.setAlpha(atMin ? 0.35 : 1);
+        }
+        if (this.plusBtn) {
+          const atMax = z >= (zoomSystem.maxZoom || 1.8) - 0.01;
+          this.plusBtn.setAlpha(atMax ? 0.35 : 1);
+        }
+      });
+    }
   }
 
   createCampusMinimap() {
@@ -350,6 +459,10 @@ export default class HUDSystem {
   }
 
   destroy() {
+    if (this.unsubscribeZoom) {
+      this.unsubscribeZoom();
+      this.unsubscribeZoom = null;
+    }
     if (this.unsubscribeStory) {
       this.unsubscribeStory();
       this.unsubscribeStory = null;

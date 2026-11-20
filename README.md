@@ -71,6 +71,8 @@ npm run preview
 | **Toggle BPUT Minimap** | `M` | — |
 | **Toggle Sound & Ambient Audio** | `N` | — |
 | **Toggle Virtual Controls (Desktop)** | `T` | Auto-enabled on touch devices |
+| **Camera Zoom (In / Out / Reset)** | Scroll Wheel / `+`/`-` or `Z`/`X` / `0` / `C` | On-screen HUD `[-]` `1.0x` `[+]` / 2-finger pinch |
+| **Phone Chat Text Size** | Header `Aa` button | Tap `Aa` button (1x / 1.15x / 1.3x) |
 
 ---
 

@@ -427,6 +427,7 @@ export default function JournalModal({ onResetWorld, onRestoreBackup }) {
           role="dialog"
           aria-modal="true"
           aria-label="Our Little World Journal"
+          onWheel={(e) => e.stopPropagation()}
           onClick={(e) => {
             if (e.target === e.currentTarget) closeJournal();
           }}

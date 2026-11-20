@@ -1,0 +1,428 @@
+import Phaser from 'phaser';
+import storyManager from './StoryManager.js';
+
+export const MIN_CAMERA_ZOOM = 1.00; // Normal position: fits the screen correctly, no shrinking
+export const MAX_CAMERA_ZOOM = 1.80; // Closer intimate view of Rocky and Anya
+export const DEFAULT_CAMERA_ZOOM = 1.00;
+export const ZOOM_STEP = 0.15;
+export const STORAGE_KEY_ZOOM = 'our_little_world_zoom_v1';
+
+/**
+ * Reads persisted zoom level from localStorage safely.
+ * @returns {number}
+ */
+export function getStoredZoom() {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return DEFAULT_CAMERA_ZOOM;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_ZOOM);
+    if (!raw) return DEFAULT_CAMERA_ZOOM;
+    const parsed = parseFloat(raw);
+    if (!Number.isNaN(parsed) && parsed >= MIN_CAMERA_ZOOM && parsed <= MAX_CAMERA_ZOOM) {
+      return Math.round(parsed * 100) / 100;
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  return DEFAULT_CAMERA_ZOOM;
+}
+
+/**
+ * Saves zoom level to localStorage safely.
+ * @param {number} zoom
+ */
+export function setStoredZoom(zoom) {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY_ZOOM, zoom.toFixed(2));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/**
+ * CameraZoomSystem provides smooth, intuitive camera zooming across all devices:
+ * - Mouse Scroll Wheel: Scroll UP to zoom in, scroll DOWN to zoom out.
+ * - Keyboard Shortcuts: [+] / [=] / [Z] to zoom in, [-] / [_] / [X] to zoom out, [0] / [C] to reset.
+ * - Mobile Touch: 2-finger pinch gesture detection.
+ * - On-screen HUD buttons: [-] and [+] with a [1.0x] reset badge in HUDSystem.
+ * - Inverse-zoom UI alignment: Keeps all on-screen UI containers (HUD, dialogue, mobile controls,
+ *   atmosphere tint) pinned rock-solid to their exact screen pixels and scale regardless of camera zoom.
+ * - Persistence: Automatically remembers Rocky's camera zoom level across scenes via localStorage.
+ */
+export default class CameraZoomSystem {
+  /**
+   * @param {Phaser.Scene} scene
+   * @param {Phaser.Cameras.Scene2D.Camera} [camera]
+   * @param {Array<Phaser.GameObjects.Container|Phaser.GameObjects.Graphics>} [uiElements=[]]
+   * @param {object} [options={}]
+   */
+  constructor(scene, camera = null, uiElements = [], options = {}) {
+    this.scene = scene;
+    this.camera = camera || scene.cameras.main;
+    this.minZoom = options.minZoom || MIN_CAMERA_ZOOM;
+    this.maxZoom = options.maxZoom || MAX_CAMERA_ZOOM;
+    this.defaultZoom = options.defaultZoom || DEFAULT_CAMERA_ZOOM;
+    this.step = options.step || ZOOM_STEP;
+
+    // Wipe any stale/corrupted zoom level (< 1.00) from previous builds immediately
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const stored = parseFloat(window.localStorage.getItem(STORAGE_KEY_ZOOM));
+        if (Number.isNaN(stored) || stored < 1.00 || stored > MAX_CAMERA_ZOOM) {
+          window.localStorage.removeItem(STORAGE_KEY_ZOOM);
+        }
+      }
+    } catch {}
+
+    // Normal position every time: start at 1.00x (fits screen 100% perfectly)
+    this.currentZoom = this.defaultZoom;
+    this.targetZoom = this.defaultZoom;
+
+    // Registered UI containers/graphics that must stay fixed on screen (scale 1.0, fixed screen coords)
+    this.uiElements = [];
+    if (Array.isArray(uiElements)) {
+      this.registerUI(uiElements);
+    }
+
+    // Callbacks when zoom changes (e.g. to update HUD badge)
+    this.listeners = [];
+
+    // Active touch pointers for 2-finger pinch gestures
+    this.activeTouches = new Map();
+    this.pinchInitialDistance = null;
+    this.pinchInitialZoom = null;
+
+    // Bound listeners for clean destruction
+    this.handleWheel = this.handleWheel.bind(this);
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerMove = this.handlePointerMove.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
+    this.handleKeyPlus = this.handleKeyPlus.bind(this);
+    this.handleKeyMinus = this.handleKeyMinus.bind(this);
+    this.handleKeyReset = this.handleKeyReset.bind(this);
+    this.handleWindowKeyDown = this.handleWindowKeyDown.bind(this);
+
+    this.bindEvents();
+
+    // Auto-reset camera zoom to normal 1.00x whenever phone chat or journal opens,
+    // ensuring the game screen always fits normally while reading.
+    this.unsubscribeStory = storyManager.subscribe((type, detail) => {
+      if ((type === 'phone' || type === 'journal') && (detail?.isOpen || detail?.modalOpen)) {
+        this.resetZoom();
+      }
+    });
+
+    // Immediately apply initial zoom and UI transforms
+    this.applyZoom(this.currentZoom);
+  }
+
+  /**
+   * Registers one or multiple UI containers/objects to remain zoom-invariant.
+   * @param {Phaser.GameObjects.GameObject|Array<Phaser.GameObjects.GameObject>} elements
+   */
+  registerUI(elements) {
+    const list = Array.isArray(elements) ? elements : [elements];
+    for (const el of list) {
+      if (el && !this.uiElements.includes(el)) {
+        this.uiElements.push(el);
+        this.alignSingleUI(el, this.currentZoom);
+      }
+    }
+  }
+
+  /**
+   * Subscribes to zoom change events.
+   * @param {function(number): void} callback
+   * @returns {function(): void} Unsubscribe function
+   */
+  onZoomChange(callback) {
+    if (typeof callback === 'function') {
+      this.listeners.push(callback);
+      // Immediately invoke with current zoom
+      callback(this.currentZoom);
+    }
+    return () => {
+      this.listeners = this.listeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  notifyListeners(zoom) {
+    for (const cb of this.listeners) {
+      try {
+        cb(zoom);
+      } catch (err) {
+        console.error('CameraZoomSystem listener error:', err);
+      }
+    }
+  }
+
+  bindEvents() {
+    // 1. Mouse Scroll Wheel
+    if (this.scene.input) {
+      this.scene.input.on('wheel', this.handleWheel);
+
+      // 2. Touch Pinch
+      this.scene.input.on('pointerdown', this.handlePointerDown);
+      this.scene.input.on('pointermove', this.handlePointerMove);
+      this.scene.input.on('pointerup', this.handlePointerUp);
+      this.scene.input.on('pointercancel', this.handlePointerUp);
+    }
+
+    // 3. Keyboard Shortcuts
+    const kb = this.scene.input?.keyboard;
+    if (kb) {
+      kb.on('keydown-PLUS', this.handleKeyPlus);
+      kb.on('keydown-EQUALS', this.handleKeyPlus);
+      kb.on('keydown-NUMPAD_ADD', this.handleKeyPlus);
+      kb.on('keydown-Z', this.handleKeyPlus);
+
+      kb.on('keydown-MINUS', this.handleKeyMinus);
+      kb.on('keydown-UNDERSCORE', this.handleKeyMinus);
+      kb.on('keydown-NUMPAD_SUBTRACT', this.handleKeyMinus);
+      kb.on('keydown-X', this.handleKeyMinus);
+
+      kb.on('keydown-ZERO', this.handleKeyReset);
+      kb.on('keydown-NUMPAD_ZERO', this.handleKeyReset);
+      kb.on('keydown-C', this.handleKeyReset);
+    }
+
+    // 4. Global window hotkeys (ensures [-]/[X] zoom out and [0]/[C] reset work anywhere)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', this.handleWindowKeyDown);
+    }
+  }
+
+  handleWindowKeyDown(e) {
+    if (e.repeat) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea') return;
+
+    const key = e.key;
+    if (key === '+' || key === '=' || key === 'z' || key === 'Z') {
+      if (!storyManager.isModalOpen()) {
+        this.zoomIn();
+      }
+    } else if (key === '-' || key === '_' || key === 'x' || key === 'X') {
+      // Zooming out to normal screen is ALWAYS allowed
+      this.zoomOut();
+    } else if (key === '0' || key === 'c' || key === 'C') {
+      // Resetting to normal screen fit is ALWAYS allowed
+      this.resetZoom();
+    }
+  }
+
+  handleWheel(pointer, gameObjects, deltaX, deltaY) {
+    if (deltaY < 0) {
+      // Zoom in only when no modal is open (so reading chat never accidentally zooms in)
+      if (!storyManager.isModalOpen()) {
+        this.zoomIn();
+      }
+    } else if (deltaY > 0) {
+      // Zoom out to normal screen fit is ALWAYS allowed
+      this.zoomOut();
+    }
+  }
+
+  handlePointerDown(pointer) {
+    if (storyManager.isModalOpen()) return;
+    if (pointer.isDown && pointer.id !== undefined) {
+      this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
+      if (this.activeTouches.size === 2) {
+        const [p1, p2] = Array.from(this.activeTouches.values());
+        this.pinchInitialDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        this.pinchInitialZoom = this.targetZoom;
+      }
+    }
+  }
+
+  handlePointerMove(pointer) {
+    if (storyManager.isModalOpen()) return;
+    if (this.activeTouches.has(pointer.id)) {
+      this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
+      if (this.activeTouches.size === 2 && this.pinchInitialDistance) {
+        const [p1, p2] = Array.from(this.activeTouches.values());
+        const currentDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (this.pinchInitialDistance > 5) {
+          const ratio = currentDist / this.pinchInitialDistance;
+          const next = Phaser.Math.Clamp(
+            this.pinchInitialZoom * ratio,
+            this.minZoom,
+            this.maxZoom
+          );
+          this.setZoom(next, false);
+        }
+      }
+    }
+  }
+
+  handlePointerUp(pointer) {
+    this.activeTouches.delete(pointer.id);
+    if (this.activeTouches.size < 2) {
+      this.pinchInitialDistance = null;
+      this.pinchInitialZoom = null;
+    }
+  }
+
+  handleKeyPlus() {
+    if (storyManager.isModalOpen()) return;
+    this.zoomIn();
+  }
+
+  handleKeyMinus() {
+    this.zoomOut();
+  }
+
+  handleKeyReset() {
+    this.resetZoom();
+  }
+
+  /**
+   * Increases zoom by one step.
+   */
+  zoomIn() {
+    this.setZoom(this.targetZoom + this.step);
+  }
+
+  /**
+   * Decreases zoom by one step.
+   */
+  zoomOut() {
+    this.setZoom(this.targetZoom - this.step);
+  }
+
+  /**
+   * Resets zoom to default 1.00x normal fit instantly.
+   */
+  resetZoom() {
+    this.setZoom(this.defaultZoom, false);
+  }
+
+  /**
+   * Sets target camera zoom level.
+   * @param {number} value
+   * @param {boolean} [smooth=true]
+   */
+  setZoom(value, smooth = true) {
+    const clamped = Phaser.Math.Clamp(
+      Math.round(value * 100) / 100,
+      this.minZoom,
+      this.maxZoom
+    );
+    this.targetZoom = clamped;
+    setStoredZoom(clamped);
+
+    if (!smooth) {
+      this.currentZoom = clamped;
+      this.applyZoom(this.currentZoom);
+    }
+    this.notifyListeners(this.targetZoom);
+  }
+
+  /**
+   * Called in scene update(time, delta) to smoothly interpolate zoom.
+   * @param {number} delta
+   */
+  update(delta = 16.66) {
+    if (Math.abs(this.targetZoom - this.currentZoom) > 0.002) {
+      const lerpSpeed = Math.min(1, 0.22 * (delta / 16.66));
+      this.currentZoom = Phaser.Math.Linear(this.currentZoom, this.targetZoom, lerpSpeed);
+      this.applyZoom(this.currentZoom);
+    } else if (this.currentZoom !== this.targetZoom) {
+      this.currentZoom = this.targetZoom;
+      this.applyZoom(this.currentZoom);
+    }
+  }
+
+  /**
+   * Applies the zoom to Phaser camera and aligns all registered UI containers.
+   * @param {number} zoom
+   */
+  applyZoom(zoom) {
+    if (this.camera) {
+      this.camera.setZoom(zoom);
+    }
+    this.alignAllUI(zoom);
+  }
+
+  /**
+   * Aligns all registered UI containers using inverse zoom transforms so they remain
+   * perfectly 1:1 on the screen viewport and interactive hit areas remain exact.
+   * @param {number} zoom
+   */
+  alignAllUI(zoom) {
+    if (!this.camera) return;
+    for (let i = this.uiElements.length - 1; i >= 0; i--) {
+      const el = this.uiElements[i];
+      if (!el || !el.active || el.destroyed) {
+        this.uiElements.splice(i, 1);
+        continue;
+      }
+      this.alignSingleUI(el, zoom);
+    }
+  }
+
+  /**
+   * Applies the exact inverse zoom transform to a single UI container/graphics:
+   * scale = 1 / zoom
+   * x = (cameraWidth / 2) * (1 - 1 / zoom)
+   * y = (cameraHeight / 2) * (1 - 1 / zoom)
+   * @param {Phaser.GameObjects.GameObject} el
+   * @param {number} zoom
+   */
+  alignSingleUI(el, zoom) {
+    if (!el || typeof el.setScale !== 'function' || typeof el.setPosition !== 'function') return;
+    // When at normal zoom (1.00), lock strictly to standard pixel-perfect (0, 0) and 1.0 scale
+    if (Math.abs(zoom - 1.00) < 0.005) {
+      el.setScale(1.0);
+      el.setPosition(0, 0);
+      return;
+    }
+    const inv = 1 / zoom;
+    const cx = (this.camera?.width || 640) / 2;
+    const cy = (this.camera?.height || 360) / 2;
+    el.setScale(inv);
+    el.setPosition(cx * (1 - inv), cy * (1 - inv));
+  }
+
+  destroy() {
+    if (this.scene?.input) {
+      this.scene.input.off('wheel', this.handleWheel);
+      this.scene.input.off('pointerdown', this.handlePointerDown);
+      this.scene.input.off('pointermove', this.handlePointerMove);
+      this.scene.input.off('pointerup', this.handlePointerUp);
+      this.scene.input.off('pointercancel', this.handlePointerUp);
+    }
+
+    const kb = this.scene?.input?.keyboard;
+    if (kb) {
+      kb.off('keydown-PLUS', this.handleKeyPlus);
+      kb.off('keydown-EQUALS', this.handleKeyPlus);
+      kb.off('keydown-NUMPAD_ADD', this.handleKeyPlus);
+      kb.off('keydown-Z', this.handleKeyPlus);
+
+      kb.off('keydown-MINUS', this.handleKeyMinus);
+      kb.off('keydown-UNDERSCORE', this.handleKeyMinus);
+      kb.off('keydown-NUMPAD_SUBTRACT', this.handleKeyMinus);
+      kb.off('keydown-X', this.handleKeyMinus);
+
+      kb.off('keydown-ZERO', this.handleKeyReset);
+      kb.off('keydown-NUMPAD_ZERO', this.handleKeyReset);
+      kb.off('keydown-C', this.handleKeyReset);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('keydown', this.handleWindowKeyDown);
+    }
+
+    if (this.unsubscribeStory) {
+      this.unsubscribeStory();
+      this.unsubscribeStory = null;
+    }
+
+    this.uiElements = [];
+    this.listeners = [];
+    this.activeTouches.clear();
+  }
+}

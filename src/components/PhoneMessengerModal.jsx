@@ -44,6 +44,7 @@ export default function PhoneMessengerModal() {
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const [chosenFlags, setChosenFlags] = useState({});
+  const [fontScale, setFontScale] = useState(1);
   const chatScrollRef = useRef(null);
   const typingTimerRef = useRef(null);
 
@@ -186,6 +187,7 @@ export default function PhoneMessengerModal() {
       role="dialog"
       aria-modal="true"
       aria-label={activeConfig.ariaLabel}
+      onWheel={(e) => e.stopPropagation()}
     >
       <div className={`phone-device ${activeConfig.themeClass}`}>
         {/* Top Pixel Status Bar */}
@@ -212,15 +214,28 @@ export default function PhoneMessengerModal() {
               {isTyping ? 'typing...' : activeConfig.statusIdle}
             </div>
           </div>
-          <button
-            type="button"
-            className="phone-close-btn"
-            onClick={handleClose}
-            aria-label="Put phone down"
-            title="Put phone down (Esc)"
-          >
-            [X]
-          </button>
+          <div className="phone-header-actions">
+            <button
+              type="button"
+              className="phone-zoom-btn"
+              onClick={() =>
+                setFontScale((s) => (s >= 1.3 ? 1 : Math.round((s + 0.15) * 100) / 100))
+              }
+              aria-label="Toggle chat text size"
+              title={`Chat text size: ${fontScale}x (Click to cycle)`}
+            >
+              {fontScale > 1 ? `${fontScale}x` : 'Aa'}
+            </button>
+            <button
+              type="button"
+              className="phone-close-btn"
+              onClick={handleClose}
+              aria-label="Put phone down"
+              title="Put phone down (Esc)"
+            >
+              [X]
+            </button>
+          </div>
         </header>
 
         {/* Subtle Narration Bar */}
@@ -229,7 +244,16 @@ export default function PhoneMessengerModal() {
         )}
 
         {/* Message Feed */}
-        <div className="phone-messages" ref={chatScrollRef}>
+        <div
+          className="phone-messages"
+          ref={chatScrollRef}
+          onWheel={(e) => e.stopPropagation()}
+          style={
+            fontScale > 1
+              ? { fontSize: `${fontScale * 11.8}px` }
+              : undefined
+          }
+        >
           <div className="phone-date-pill">{activeConfig.feedDatePill}</div>
 
           {messages.map((msg, idx) => {

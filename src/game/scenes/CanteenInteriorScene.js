@@ -9,6 +9,7 @@ import { InputManager } from '../core/InputManager.js';
 import MobileControls from '../systems/MobileControls.js';
 import InteractionSystem from '../systems/InteractionSystem.js';
 import HUDSystem from '../systems/HUDSystem.js';
+import CameraZoomSystem from '../systems/CameraZoomSystem.js';
 import AtmosphereSystem from '../systems/AtmosphereSystem.js';
 import AmbientNPCSpawner from '../systems/AmbientNPCSpawner.js';
 import FollowPathAI from '../systems/FollowPathAI.js';
@@ -30,6 +31,7 @@ export default class CanteenInteriorScene extends Phaser.Scene {
     this.inputManager = null;
     this.interactionSystem = null;
     this.hudSystem = null;
+    this.zoomSystem = null;
     this.atmosphereSystem = null;
     this.ambientSpawner = null;
     this.followAI = null;
@@ -118,6 +120,16 @@ export default class CanteenInteriorScene extends Phaser.Scene {
       sunbeams: this.map.getWindowSunbeams(),
     });
 
+    // Smooth, multi-input Camera Zoom System (Wheel, +/-/Z/X keys, Mobile Pinch, HUD buttons)
+    this.zoomSystem = new CameraZoomSystem(this, this.cameras.main, [
+      this.hudSystem.hudContainer,
+      this.interactionSystem.dialogueContainer,
+      this.interactionSystem.choicesContainer,
+      this.mobileControls?.container,
+      this.atmosphereSystem?.overlayGraphics,
+    ]);
+    this.hudSystem.setZoomSystem(this.zoomSystem);
+
     // Subtle ambient canteen students & quiet dining chatter
     this.ambientSpawner = new AmbientNPCSpawner(this, 'CanteenInteriorScene');
 
@@ -171,6 +183,10 @@ export default class CanteenInteriorScene extends Phaser.Scene {
 
   update(time, delta) {
     if (!this.player || !this.inputManager || this.isTransitioning) return;
+
+    if (this.zoomSystem) {
+      this.zoomSystem.update(delta);
+    }
 
     if (storyManager.isModalOpen()) {
       this.player.setFrozen(true);
@@ -229,6 +245,10 @@ export default class CanteenInteriorScene extends Phaser.Scene {
     if (this.hudSystem) {
       this.hudSystem.destroy();
       this.hudSystem = null;
+    }
+    if (this.zoomSystem) {
+      this.zoomSystem.destroy();
+      this.zoomSystem = null;
     }
     if (this.atmosphereSystem) {
       this.atmosphereSystem.destroy();

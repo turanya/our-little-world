@@ -880,6 +880,31 @@ img,
   margin-top: 2px;
 }
 
+.phone-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phone-zoom-btn {
+  padding: 4px 7px;
+  background-color: #24203d;
+  color: #f2c14e;
+  border: 1.5px solid #4a4266;
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.phone-zoom-btn:hover {
+  background-color: #3b3554;
+  border-color: #fce068;
+  color: #fff4cc;
+}
+
 .phone-close-btn {
   padding: 5px 8px;
   background-color: #292445;
@@ -916,6 +941,7 @@ img,
   gap: 10px;
   background-color: #100f1f;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .phone-date-pill {
