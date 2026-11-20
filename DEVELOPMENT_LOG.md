@@ -1323,8 +1323,12 @@ npm run preview
 ---
 
 ### Deployment Status
-- **Current State**: **Locally Verified Release Candidate** — `dist/` is 100% built, tested, and self-contained.
-- **Live Status**: Not yet published online. The user can publish it in 1 minute by dragging `dist/` onto [app.netlify.com/drop](https://app.netlify.com/drop).
+- **Repository Remote**: `origin` -> `https://github.com/turanya/our-little-world.git` (branch `main`).
+- **Pushed Commit**: `8125d04` (`feat: Our Little World v1.0.0 release candidate (Milestones 1-14)`).
+- **GitHub Pages Auto-Deploy**: The `.github/workflows/deploy-pages.yml` workflow is active on `main`. To publish live on GitHub Pages:
+  - In your repository, go to **Settings → Pages → Build and deployment → Source**, and select **GitHub Actions**.
+  - Your game will be live at: `https://turanya.github.io/our-little-world/`.
+- **Alternative 1-Minute Live Deploy**: You can also drag-and-drop the pre-built `dist/` folder onto [app.netlify.com/drop](https://app.netlify.com/drop) anytime.
 
 ---
 
@@ -1371,6 +1375,6 @@ npm run preview
 - `npm run test:e2e`: Exit 0 (8/8 Playwright tests passed in 44.1s across desktop-chrome & mobile-landscape).
 - `npm run preview`: Verified running at `http://localhost:4173/`.
 - Zero console errors, zero external requests, zero privacy leaks.
-- Git Status: Local repository only, no remotes, unpushed.
-- Recommended Deploy: Netlify Drop (drag-and-drop `dist/` to https://app.netlify.com/drop).
+- Git Status: Pushed to `https://github.com/turanya/our-little-world.git` (branch `main`, commit `8125d04`).
+- Hosting Options: GitHub Pages (`.github/workflows/deploy-pages.yml`), Netlify Drop (`dist/`), or Vercel.
 ```

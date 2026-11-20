@@ -76,7 +76,7 @@ npm run preview
 
 ## Deployment Instructions
 
-*(Current status: **Deployment-ready locally** — no Git remote is initialized yet, and nothing has been published online.)*
+*(Current status: **Pushed to GitHub**: [https://github.com/turanya/our-little-world](https://github.com/turanya/our-little-world). You can publish via GitHub Pages, Netlify Drop, or Vercel).*
 
 ### Option A — Simplest 1-Minute Deploy: Netlify Drop (No Git Required)
 
