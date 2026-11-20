@@ -39,6 +39,7 @@ body,
   font-family: var(--font-pixel);
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: grayscale;
+  touch-action: none;
 }
 
 /* ==========================================================================
@@ -944,7 +945,8 @@ img,
   gap: 10px;
   background-color: #100f1f;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
 }
 
 .phone-date-pill {

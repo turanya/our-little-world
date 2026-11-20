@@ -62,6 +62,7 @@ export default function PhoneMessengerModal() {
 
   const handleTouchMove = useCallback((e) => {
     if (e.touches && e.touches.length === 2 && pinchRef.current.distance) {
+      e.preventDefault();
       e.stopPropagation();
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -122,7 +123,19 @@ export default function PhoneMessengerModal() {
   const handleClose = useCallback(() => {
     clearTypingTimer();
     setFontScale(1);
-    try { window.scrollTo(0, 0); } catch {}
+    // Reset any stuck browser-level zoom
+    try {
+      window.scrollTo(0, 0);
+      if (window.visualViewport && window.visualViewport.scale !== 1) {
+        // Force viewport back to normal by toggling the meta viewport
+        const meta = document.querySelector('meta[name="viewport"]');
+        if (meta) {
+          const original = meta.getAttribute('content');
+          meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+          setTimeout(() => meta.setAttribute('content', original), 50);
+        }
+      }
+    } catch {}
     audioSystem.playDialogueClose();
     storyManager.closePhoneSession();
   }, [clearTypingTimer]);
@@ -130,7 +143,18 @@ export default function PhoneMessengerModal() {
   const handleCompleteReflection = useCallback(() => {
     clearTypingTimer();
     setFontScale(1);
-    try { window.scrollTo(0, 0); } catch {}
+    // Reset any stuck browser-level zoom
+    try {
+      window.scrollTo(0, 0);
+      if (window.visualViewport && window.visualViewport.scale !== 1) {
+        const meta = document.querySelector('meta[name="viewport"]');
+        if (meta) {
+          const original = meta.getAttribute('content');
+          meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+          setTimeout(() => meta.setAttribute('content', original), 50);
+        }
+      }
+    } catch {}
     if (session && activeConfig && !session.replay) {
       Object.entries(chosenFlags).forEach(([k, v]) => {
         storyManager.setFlag(k, v);
