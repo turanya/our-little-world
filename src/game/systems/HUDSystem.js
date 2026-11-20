@@ -71,7 +71,7 @@ export default class HUDSystem {
   }
 
   createLocationBadge() {
-    this.badgeContainer = this.scene.add.container(14, 12);
+    this.badgeContainer = this.scene.add.container(14, 12).setScrollFactor(0);
 
     this.badgeBg = this.scene.add.graphics();
     this.drawBadgeBackground(230, 36);
@@ -112,7 +112,7 @@ export default class HUDSystem {
    * Compact active quest objective pill underneath the location banner.
    */
   createQuestTracker() {
-    this.questContainer = this.scene.add.container(14, 53);
+    this.questContainer = this.scene.add.container(14, 53).setScrollFactor(0);
     this.questBg = this.scene.add.graphics();
     this.questText = this.scene.add.text(10, 5, '', {
       fontFamily: '"Courier New", Courier, monospace',
@@ -165,7 +165,7 @@ export default class HUDSystem {
   }
 
   createControlsHint() {
-    this.hintContainer = this.scene.add.container(640 - 14, 12);
+    this.hintContainer = this.scene.add.container(640 - 14, 12).setScrollFactor(0);
     this.hintBg = this.scene.add.graphics();
     this.hintText = this.scene.add.text(-130, 11, '', {
       fontFamily: '"Courier New", Courier, monospace',
@@ -205,7 +205,7 @@ export default class HUDSystem {
    * with clickable [1.0x] to instantly reset to standard view.
    */
   createZoomWidget() {
-    this.zoomWidgetContainer = this.scene.add.container(320, 16);
+    this.zoomWidgetContainer = this.scene.add.container(320, 16).setScrollFactor(0);
 
     const pillBg = this.scene.add.graphics();
     pillBg.fillStyle(0x0c0a14, 0.45);
@@ -316,7 +316,7 @@ export default class HUDSystem {
     this.minimapContainer = this.scene.add.container(
       640 - mapW - pad * 2 - 12,
       360 - mapH - pad * 2 - 12
-    );
+    ).setScrollFactor(0);
 
     const staticGfx = this.scene.add.graphics();
     staticGfx.fillStyle(0x14121e, 0.88);

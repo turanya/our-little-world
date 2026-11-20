@@ -137,7 +137,6 @@ export default class CupgsInteriorScene extends Phaser.Scene {
       this.interactionSystem.dialogueContainer,
       this.interactionSystem.choicesContainer,
       this.mobileControls?.container,
-      this.atmosphereSystem?.overlayGraphics,
     ]);
     this.hudSystem.setZoomSystem(this.zoomSystem);
 

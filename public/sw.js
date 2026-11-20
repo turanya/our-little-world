@@ -5,7 +5,7 @@
  */
 
 const CACHE_PREFIX = 'our-little-world-cache-';
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v15';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const APP_SHELL_ASSETS = [
@@ -41,6 +41,7 @@ function isCacheableRequest(request) {
 }
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches
       .open(CACHE_NAME)

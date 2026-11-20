@@ -67,9 +67,12 @@ export function registerServiceWorker({ onUpdateReady } = {}) {
     return;
   }
 
-  // Only register in production builds so local Vite dev HMR stays unaffected
+  // Only register in production builds and never on localhost / 127.0.0.1
   const isProd = Boolean(import.meta.env && import.meta.env.PROD);
   if (!isProd) return;
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return;
+  }
 
   window.addEventListener('load', () => {
     navigator.serviceWorker

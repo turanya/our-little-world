@@ -12,33 +12,19 @@ export const STORAGE_KEY_ZOOM = 'our_little_world_zoom_v1';
  * @returns {number}
  */
 export function getStoredZoom() {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return DEFAULT_CAMERA_ZOOM;
-  }
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_ZOOM);
-    if (!raw) return DEFAULT_CAMERA_ZOOM;
-    const parsed = parseFloat(raw);
-    if (!Number.isNaN(parsed) && parsed >= MIN_CAMERA_ZOOM && parsed <= MAX_CAMERA_ZOOM) {
-      return Math.round(parsed * 100) / 100;
-    }
-  } catch {
-    // Ignore storage errors in restricted contexts
-  }
   return DEFAULT_CAMERA_ZOOM;
 }
 
 /**
- * Saves zoom level to localStorage safely.
+ * Saves zoom level to localStorage safely (no-op: always start at normal 1.00x fit).
  * @param {number} zoom
  */
 export function setStoredZoom(zoom) {
-  if (typeof window === 'undefined' || !window.localStorage) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY_ZOOM, zoom.toFixed(2));
-  } catch {
-    // Ignore storage quota errors
-  }
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(STORAGE_KEY_ZOOM);
+    }
+  } catch {}
 }
 
 /**
@@ -286,17 +272,25 @@ export default class CameraZoomSystem {
   }
 
   /**
-   * Decreases zoom by one step.
+   * Decreases zoom by one step. If at or near normal fit (1.00x), enforces standard view.
    */
   zoomOut() {
+    if (this.targetZoom <= this.minZoom + 0.01) {
+      this.resetZoom();
+      return;
+    }
     this.setZoom(this.targetZoom - this.step);
   }
 
   /**
-   * Resets zoom to default 1.00x normal fit instantly.
+   * Resets zoom to default 1.00x normal fit instantly and locks UI coordinates to (0, 0).
    */
   resetZoom() {
-    this.setZoom(this.defaultZoom, false);
+    this.targetZoom = this.defaultZoom;
+    this.currentZoom = this.defaultZoom;
+    setStoredZoom(this.defaultZoom);
+    this.applyZoom(this.defaultZoom);
+    this.notifyListeners(this.defaultZoom);
   }
 
   /**
@@ -322,9 +316,17 @@ export default class CameraZoomSystem {
 
   /**
    * Called in scene update(time, delta) to smoothly interpolate zoom.
+   * Defensively enforces normal fit: zoom can NEVER drop below 1.00x.
    * @param {number} delta
    */
   update(delta = 16.66) {
+    if (this.currentZoom < 1.00 || this.targetZoom < 1.00) {
+      this.currentZoom = 1.00;
+      this.targetZoom = 1.00;
+      this.applyZoom(1.00);
+      return;
+    }
+
     if (Math.abs(this.targetZoom - this.currentZoom) > 0.002) {
       const lerpSpeed = Math.min(1, 0.22 * (delta / 16.66));
       this.currentZoom = Phaser.Math.Linear(this.currentZoom, this.targetZoom, lerpSpeed);
@@ -340,10 +342,11 @@ export default class CameraZoomSystem {
    * @param {number} zoom
    */
   applyZoom(zoom) {
+    const safeZoom = Math.max(this.minZoom, zoom);
     if (this.camera) {
-      this.camera.setZoom(zoom);
+      this.camera.setZoom(safeZoom);
     }
-    this.alignAllUI(zoom);
+    this.alignAllUI(safeZoom);
   }
 
   /**
@@ -373,8 +376,8 @@ export default class CameraZoomSystem {
    */
   alignSingleUI(el, zoom) {
     if (!el || typeof el.setScale !== 'function' || typeof el.setPosition !== 'function') return;
-    // When at normal zoom (1.00), lock strictly to standard pixel-perfect (0, 0) and 1.0 scale
-    if (Math.abs(zoom - 1.00) < 0.005) {
+    // When at or below normal zoom (1.00), lock strictly to standard pixel-perfect (0, 0) and 1.0 scale
+    if (Math.abs(zoom - 1.00) < 0.005 || zoom <= 1.00) {
       el.setScale(1.0);
       el.setPosition(0, 0);
       return;

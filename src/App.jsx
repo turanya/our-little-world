@@ -11,12 +11,9 @@ export default function App() {
   const [applySwUpdate, setApplySwUpdate] = useState(null);
 
   useEffect(() => {
-    // Purge any stale < 1.0 zoom values from previous sessions immediately
+    // Purge any stored zoom values immediately so every session starts at standard 1.00x fit
     try {
-      const raw = localStorage.getItem('our_little_world_zoom_v1');
-      if (raw && (parseFloat(raw) < 1.0 || parseFloat(raw) > 2.0)) {
-        localStorage.removeItem('our_little_world_zoom_v1');
-      }
+      localStorage.removeItem('our_little_world_zoom_v1');
     } catch {}
 
     registerServiceWorker({

@@ -4,18 +4,21 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
-## Post-Release Polish: Camera Zoom System & Screen Fit Fix
+## Post-Release Polish: Camera Zoom System, HUD Positioning & Service Worker Cache Invalidation
 
 ### Summary & Root Cause Analysis
-- **Issue Reported**: After adding zoom, the screen appeared stuck and zoomed out/distorted, with the top location badge pushed off-screen, quest tracker clipped, and minimap enlarged.
-- **Root Cause Identified**: The initial zoom draft permitted `minZoom = 0.65` which persisted into `localStorage`. At `0.65x`, the inverse container math `1 / 0.65 = 1.54x` shifted `hudContainer` into negative coordinates (`y = -97px`), pushing the location badge off the top and swelling the minimap. Because `0.65` was the minimum clamp, zoom-out inputs were stopped at the clamp, appearing visually stuck. Furthermore, scrolling inside phone chat bubbles could leak wheel events to the canvas.
-- **Resolution**:
-  1. **Strict Lower Clamp (`1.00x`)**: Set `MIN_CAMERA_ZOOM = 1.00` and `DEFAULT_CAMERA_ZOOM = 1.00`. The camera can never zoom out smaller than the normal screen. Zooming in lets players get closer to Rocky & Anya (`1.00x` to `1.80x`), while zooming out returns cleanly to `1.00x` and stops.
-  2. **Pixel-Perfect (0, 0) Lock at 1.00x**: When zoom is at `1.00x`, `alignSingleUI` bypasses floating-point transforms and locks containers strictly to scale `1.0` and coordinates `(0, 0)`.
-  3. **Automatic Stale Storage Purge**: Added cleanup in both `CameraZoomSystem.js` and `src/App.jsx` so any stored zoom `< 1.00` is immediately erased on startup.
-  4. **Instant Reset Hotkey**: Pressing `0`, `C`, or clicking `[1.0x]` on the HUD instantly snaps back to `1.00x` (`smooth = false`).
-  5. **Phone & Journal Chat Wheel Isolation**: Added `onWheel={(e) => e.stopPropagation()}` to `.phone-backdrop`, `.phone-messages`, and `.journal-backdrop`. Scrolling chat messages will never zoom the game camera.
-  6. **Accessible Chat Text Scale (`Aa`)**: Added a dedicated `[Aa]` toggle in the NightLine phone header cycling chat text sizes (`1.0x` -> `1.15x` -> `1.30x`) so messages can be enlarged comfortably on mobile and laptops without page-level zooming.
+- **Issue Reported**: After zooming, the screen was stuck and zoomed out/distorted (`localhost:3000`), with the quest tracker and minimap cut off, and the location badge pushed completely off-screen. Zooming out did not restore normal screen fit.
+- **Root Cause Identified**:
+  1. **Nested Phaser Containers without `scrollFactor(0)`**: Inside `HUDSystem.js`, child containers (`badgeContainer`, `questContainer`, `hintContainer`, `zoomWidgetContainer`, `minimapContainer`) did not inherit `scrollFactor(0)` from the parent `hudContainer`. When `alignSingleUI` modified `hudContainer` position and scale, Phaser's camera matrix offset child containers by `camera.scrollX/scrollY`, pushing the top badge off-screen and cutting off the quest tracker as Rocky moved towards CUPGS.
+  2. **Service Worker Cache Staleness**: In `public/sw.js`, `CACHE_VERSION` was still `'v12'`. Browsers visiting `localhost:3000` with an active service worker served the old cached JS bundle from Milestone 12 where `minZoom` was `0.65`, preventing the updated bundle from executing.
+  3. **Stale Stored Zoom**: The browser retained `localStorage['our_little_world_zoom_v1'] = '0.65'`, which was lower than the intended normal fit (`1.00x`).
+- **Complete Resolution**:
+  1. **Enforce `setScrollFactor(0)` on all HUD Child Containers**: Explicitly set `.setScrollFactor(0)` on `badgeContainer`, `questContainer`, `hintContainer`, `zoomWidgetContainer`, and `minimapContainer` so they remain strictly fixed to viewport screen coordinates regardless of camera scroll.
+  2. **Synchronous Immediate Reset in `<head>` (`index.html`)**: Added an inline script in `<head>` executing before any scripts: wipes any stored zoom `< 1.00` or invalid, and on `localhost`/`127.0.0.1` unregisters stale service workers and purges old CacheStorage caches.
+  3. **Strict Clamping & Lock to (0, 0)**: In `CameraZoomSystem.js`, `applyZoom` guarantees `safeZoom = Math.max(1.00, zoom)`. When `zoom <= 1.00`, `alignSingleUI` unconditionally locks `el.setScale(1.0)` and `el.setPosition(0, 0)`.
+  4. **Enforced Zoom-Out Reset**: `zoomOut()` checks `if (this.targetZoom <= this.minZoom + 0.01)` and immediately calls `this.resetZoom()`, instantly snapping camera and UI back to standard 1.00x normal fit.
+  5. **Bypass Service Worker on Localhost**: In `src/game/systems/pwaManager.js`, service worker registration is bypassed on `localhost` and `127.0.0.1` to prevent development/preview builds from caching stale bundles.
+  6. **Service Worker Cache Version Bumped to `v15`**: In `public/sw.js`, bumped cache version to `v15`, added `self.skipWaiting()` on install, and automatic cache eviction + `clients.claim()` on activate.
 
 ---
 
