@@ -79,6 +79,7 @@ export default class CameraZoomSystem {
     this.activeTouches = new Map();
     this.pinchInitialDistance = null;
     this.pinchInitialZoom = null;
+    this.modalCloseGracePeriodUntil = 0;
 
     // Bound listeners for clean destruction
     this.handleWheel = this.handleWheel.bind(this);
@@ -92,11 +93,17 @@ export default class CameraZoomSystem {
 
     this.bindEvents();
 
-    // Auto-reset camera zoom to normal 1.00x whenever phone chat or journal opens,
-    // ensuring the game screen always fits normally while reading.
+    // Auto-reset camera zoom to normal 1.00x whenever phone chat or journal opens OR closes,
+    // ensuring the main screen always returns to standard view.
     this.unsubscribeStory = storyManager.subscribe((type, detail) => {
-      if ((type === 'phone' || type === 'journal') && (detail?.isOpen || detail?.modalOpen)) {
+      if (type === 'phone' || type === 'journal') {
         this.resetZoom();
+        this.activeTouches.clear();
+        this.pinchInitialDistance = null;
+        this.pinchInitialZoom = null;
+        if (!detail?.isOpen && !detail?.modalOpen) {
+          this.modalCloseGracePeriodUntil = Date.now() + 600;
+        }
       }
     });
 
@@ -187,7 +194,7 @@ export default class CameraZoomSystem {
 
     const key = e.key;
     if (key === '+' || key === '=' || key === 'z' || key === 'Z') {
-      if (!storyManager.isModalOpen()) {
+      if (!storyManager.isModalOpen() && Date.now() >= this.modalCloseGracePeriodUntil) {
         this.zoomIn();
       }
     } else if (key === '-' || key === '_' || key === 'x' || key === 'X') {
@@ -201,8 +208,8 @@ export default class CameraZoomSystem {
 
   handleWheel(pointer, gameObjects, deltaX, deltaY) {
     if (deltaY < 0) {
-      // Zoom in only when no modal is open (so reading chat never accidentally zooms in)
-      if (!storyManager.isModalOpen()) {
+      // Zoom in only when no modal is open and modal close grace period has elapsed
+      if (!storyManager.isModalOpen() && Date.now() >= this.modalCloseGracePeriodUntil) {
         this.zoomIn();
       }
     } else if (deltaY > 0) {
@@ -212,7 +219,7 @@ export default class CameraZoomSystem {
   }
 
   handlePointerDown(pointer) {
-    if (storyManager.isModalOpen()) return;
+    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) return;
     if (pointer.isDown && pointer.id !== undefined) {
       this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
       if (this.activeTouches.size === 2) {
@@ -224,7 +231,7 @@ export default class CameraZoomSystem {
   }
 
   handlePointerMove(pointer) {
-    if (storyManager.isModalOpen()) return;
+    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) return;
     if (this.activeTouches.has(pointer.id)) {
       this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
       if (this.activeTouches.size === 2 && this.pinchInitialDistance) {
@@ -265,9 +272,10 @@ export default class CameraZoomSystem {
   }
 
   /**
-   * Increases zoom by one step.
+   * Increases zoom by one step. Blocked while modal is open or during cooldown.
    */
   zoomIn() {
+    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) return;
     this.setZoom(this.targetZoom + this.step);
   }
 

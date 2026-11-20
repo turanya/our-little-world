@@ -47,6 +47,36 @@ export default function PhoneMessengerModal() {
   const [fontScale, setFontScale] = useState(1);
   const chatScrollRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const pinchRef = useRef({ distance: null, startScale: 1 });
+
+  const handleTouchStart = useCallback((e) => {
+    if (e.touches && e.touches.length === 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      pinchRef.current = {
+        distance: Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY),
+        startScale: fontScale,
+      };
+    }
+  }, [fontScale]);
+
+  const handleTouchMove = useCallback((e) => {
+    if (e.touches && e.touches.length === 2 && pinchRef.current.distance) {
+      e.stopPropagation();
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const currentDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      const ratio = currentDist / pinchRef.current.distance;
+      const next = Math.min(1.4, Math.max(1.0, Math.round(pinchRef.current.startScale * ratio * 20) / 20));
+      setFontScale(next);
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback((e) => {
+    if (!e.touches || e.touches.length < 2) {
+      pinchRef.current.distance = null;
+    }
+  }, []);
 
   const clearTypingTimer = useCallback(() => {
     if (typingTimerRef.current) {
@@ -91,12 +121,16 @@ export default function PhoneMessengerModal() {
 
   const handleClose = useCallback(() => {
     clearTypingTimer();
+    setFontScale(1);
+    try { window.scrollTo(0, 0); } catch {}
     audioSystem.playDialogueClose();
     storyManager.closePhoneSession();
   }, [clearTypingTimer]);
 
   const handleCompleteReflection = useCallback(() => {
     clearTypingTimer();
+    setFontScale(1);
+    try { window.scrollTo(0, 0); } catch {}
     if (session && activeConfig && !session.replay) {
       Object.entries(chosenFlags).forEach(([k, v]) => {
         storyManager.setFlag(k, v);
@@ -189,7 +223,12 @@ export default function PhoneMessengerModal() {
       aria-label={activeConfig.ariaLabel}
       onWheel={(e) => e.stopPropagation()}
     >
-      <div className={`phone-device ${activeConfig.themeClass}`}>
+      <div
+        className={`phone-device ${activeConfig.themeClass}`}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         {/* Top Pixel Status Bar */}
         <div className="phone-status-bar">
           <span className="phone-brand">NIGHTLINE</span>

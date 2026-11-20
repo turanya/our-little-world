@@ -215,14 +215,17 @@ export default class HUDSystem {
     pillBg.lineStyle(1.5, 0x4a4266, 0.9);
     pillBg.strokeRoundedRect(-39, -11, 76, 20, 5);
 
-    // Minus button [-]
+    // Minus button [-] with generous finger-friendly hit area
     this.minusBtn = this.scene.add.text(-26, 0, '–', {
       fontFamily: '"Courier New", Courier, monospace',
       fontSize: '12px',
       color: '#fdf6e2',
       fontStyle: 'bold',
       align: 'center',
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    }).setOrigin(0.5).setInteractive(
+      new Phaser.Geom.Rectangle(-13, -11, 26, 22),
+      Phaser.Geom.Rectangle.Contains
+    );
 
     this.minusBtn.on('pointerover', () => {
       if (this.minusBtn.alpha > 0.5) this.minusBtn.setColor('#fce068');
@@ -234,14 +237,17 @@ export default class HUDSystem {
       if (zoom) zoom.zoomOut();
     });
 
-    // Zoom level text badge [1.0x] (clickable to reset to normal fit)
+    // Zoom level text badge [1.0x] (clickable to reset to normal fit) with generous hit area
     this.zoomText = this.scene.add.text(0, 0, '1.0x', {
       fontFamily: '"Courier New", Courier, monospace',
       fontSize: '9px',
       color: '#f2c14e',
       fontStyle: 'bold',
       align: 'center',
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    }).setOrigin(0.5).setInteractive(
+      new Phaser.Geom.Rectangle(-16, -11, 32, 22),
+      Phaser.Geom.Rectangle.Contains
+    );
 
     this.zoomText.on('pointerover', () => this.zoomText.setColor('#fff4cc'));
     this.zoomText.on('pointerout', () => this.zoomText.setColor('#f2c14e'));
@@ -251,14 +257,17 @@ export default class HUDSystem {
       if (zoom) zoom.resetZoom();
     });
 
-    // Plus button [+]
+    // Plus button [+] with generous hit area
     this.plusBtn = this.scene.add.text(26, 0, '+', {
       fontFamily: '"Courier New", Courier, monospace',
       fontSize: '12px',
       color: '#fdf6e2',
       fontStyle: 'bold',
       align: 'center',
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    }).setOrigin(0.5).setInteractive(
+      new Phaser.Geom.Rectangle(-13, -11, 26, 22),
+      Phaser.Geom.Rectangle.Contains
+    );
 
     this.plusBtn.on('pointerover', () => {
       if (this.plusBtn.alpha > 0.5) this.plusBtn.setColor('#fce068');

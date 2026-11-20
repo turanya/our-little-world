@@ -69,6 +69,7 @@ img,
   background-color: var(--color-bg-dark);
   position: relative;
   overflow: hidden;
+  touch-action: none;
 }
 
 .game-canvas-container {
@@ -80,6 +81,7 @@ img,
   position: relative;
   overflow: hidden;
   outline: none;
+  touch-action: none;
 }
 
 .game-canvas-container canvas {
@@ -765,6 +767,7 @@ img,
   align-items: center;
   justify-content: center;
   padding: 12px;
+  touch-action: none;
 }
 
 .phone-device {

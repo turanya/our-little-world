@@ -19,6 +19,11 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
   4. **Enforced Zoom-Out Reset**: `zoomOut()` checks `if (this.targetZoom <= this.minZoom + 0.01)` and immediately calls `this.resetZoom()`, instantly snapping camera and UI back to standard 1.00x normal fit.
   5. **Bypass Service Worker on Localhost**: In `src/game/systems/pwaManager.js`, service worker registration is bypassed on `localhost` and `127.0.0.1` to prevent development/preview builds from caching stale bundles.
   6. **Service Worker Cache Version Bumped to `v15`**: In `public/sw.js`, bumped cache version to `v15`, added `self.skipWaiting()` on install, and automatic cache eviction + `clients.claim()` on activate.
+  7. **Phone Chat Zoom Isolation & Guaranteed Close Reset**:
+     - Auto-reset camera zoom to standard `1.00x` when phone chat or journal opens **AND** when it finishes / closes.
+     - Added a 600ms grace period after modal close to block accidental zoom triggers from touch release or trackpad scroll momentum.
+     - Bound intuitive pinch-to-zoom directly inside the phone device for font scaling (`1.0x` to `1.4x`) with `touch-action: pan-y;` on message feeds and `touch-action: none;` on backdrops, preventing browser page magnification.
+     - Enlarged touch hit areas on HUD zoom buttons (`[-]`, `[1.0x]`, `[+]`) to finger-friendly 26x22px and 32x22px rectangles for seamless mobile and trackpad clicking.
 
 ---
 
