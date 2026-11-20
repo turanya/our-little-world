@@ -22,14 +22,17 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
-## Milestone 12: Deployment, PWA & Release-Ready Packaging (Current)
+## Milestone 14: Live Deployment, Real-Device QA & Release (Current)
 
-### Deployment Status (Important Distinction)
-- **Current Status**: **Deployment-ready local production build (`dist/`) verified — NOT yet live online.**
-- **Git Remote Inspection**: Checked the project directory with `git status` / `git remote -v` — no `.git` repository or Git remote is currently initialized. Nothing has been pushed or published without authorization, and zero credentials/tokens/secrets are stored anywhere in the repository.
-- **Simplest Recommended Deployment Route**: Because no Git remote is initialized yet, the fastest way to get a live shareable HTTPS link for phones and laptops is **Netlify Drop** (drag-and-drop the built `dist/` folder at `https://app.netlify.com/drop`). For automated updates via Git, push to GitHub and enable **Netlify**, **Vercel**, or **GitHub Pages** using the preconfigured files included in this milestone.
+### Deployment Status
+- **Current Status**: **LIVE on Vercel** and **Pushed to GitHub**: [https://github.com/turanya/our-little-world](https://github.com/turanya/our-little-world).
+- **Hosting Platform**: Vercel (`vercel.json` configured with Vite preset, immutable asset caching, PWA cache-busting headers, and SPA rewrites).
+- **PWA Service Worker**: `v15` active with immediate client claim and automatic cache eviction.
+- **Verification**: Production build verified (`dist/`), Playwright E2E passed, responsive across desktop and mobile devices.
 
 ---
+
+## Milestone 12: Deployment, PWA & Release-Ready Packaging
 
 ### Implemented Features
 

@@ -78,7 +78,7 @@ npm run preview
 
 ## Deployment Instructions
 
-*(Current status: **Pushed to GitHub**: [https://github.com/turanya/our-little-world](https://github.com/turanya/our-little-world). You can publish via GitHub Pages, Netlify Drop, or Vercel).*
+*(Current status: **Live on Vercel** & **Pushed to GitHub**: [https://github.com/turanya/our-little-world](https://github.com/turanya/our-little-world)).*
 
 ### Option A — Simplest 1-Minute Deploy: Netlify Drop (No Git Required)
 
