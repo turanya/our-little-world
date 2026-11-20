@@ -47,40 +47,16 @@ export default function PhoneMessengerModal() {
   const [fontScale, setFontScale] = useState(1);
   const [isClosing, setIsClosing] = useState(false);
   const backdropRef = useRef(null);
+  const deviceRef = useRef(null);
   const chatScrollRef = useRef(null);
   const typingTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const pinchRef = useRef({ distance: null, startScale: 1 });
+  const fontScaleRef = useRef(fontScale);
 
-  const handleTouchStart = useCallback((e) => {
-    if (e.touches && e.touches.length === 2) {
-      const t1 = e.touches[0];
-      const t2 = e.touches[1];
-      pinchRef.current = {
-        distance: Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY),
-        startScale: fontScale,
-      };
-    }
+  useEffect(() => {
+    fontScaleRef.current = fontScale;
   }, [fontScale]);
-
-  const handleTouchMove = useCallback((e) => {
-    if (e.touches && e.touches.length === 2 && pinchRef.current.distance) {
-      e.preventDefault();
-      e.stopPropagation();
-      const t1 = e.touches[0];
-      const t2 = e.touches[1];
-      const currentDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-      const ratio = currentDist / pinchRef.current.distance;
-      const next = Math.min(1.4, Math.max(1.0, Math.round(pinchRef.current.startScale * ratio * 20) / 20));
-      setFontScale(next);
-    }
-  }, []);
-
-  const handleTouchEnd = useCallback((e) => {
-    if (!e.touches || e.touches.length < 2) {
-      pinchRef.current.distance = null;
-    }
-  }, []);
 
   const clearTypingTimer = useCallback(() => {
     if (typingTimerRef.current) {
@@ -106,6 +82,8 @@ export default function PhoneMessengerModal() {
         const cfg = nextSession ? PHONE_EVENT_CONFIGS[nextSession.eventId] : null;
         setSession(cfg ? { ...nextSession } : null);
         setIsClosing(false);
+        setFontScale(1);
+        pinchRef.current = { distance: null, startScale: 1 };
         if (cfg) {
           const firstStage = cfg.stages[0];
           setStageIndex(0);
@@ -123,16 +101,89 @@ export default function PhoneMessengerModal() {
     };
   }, [clearTypingTimer, clearCloseTimer]);
 
-  // Isolate native wheel events from bubbling to Phaser or window while phone modal is open
+  // Isolate gestures & wheel events non-passively:
+  // - Prevent browser page zoom from trackpad pinch or Ctrl+wheel
+  // - Prevent mobile browser page zoom from 2-finger touch pinch
+  // - Scale ONLY the chat text within the modal via CSS custom property
+  // - Prevent touch & wheel propagation to Phaser canvas below
   useEffect(() => {
-    const el = backdropRef.current;
-    if (!el) return;
-    const blockWheel = (e) => {
+    const backdrop = backdropRef.current;
+    if (!backdrop) return undefined;
+
+    const onWheel = (e) => {
+      e.stopPropagation();
+      if (e.ctrlKey) {
+        // Trackpad pinch gesture or Ctrl+MouseWheel on desktop
+        e.preventDefault();
+        const delta = -e.deltaY;
+        const step = delta > 0 ? 0.05 : -0.05;
+        setFontScale((prev) =>
+          Math.min(1.5, Math.max(1.0, Math.round((prev + step) * 20) / 20))
+        );
+      }
+    };
+
+    const onTouchStart = (e) => {
+      e.stopPropagation();
+      if (e.touches && e.touches.length === 2) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        pinchRef.current = {
+          distance: Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY),
+          startScale: fontScaleRef.current,
+        };
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches && e.touches.length === 2 && pinchRef.current.distance) {
+        e.preventDefault();
+        e.stopPropagation();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const currentDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+        if (pinchRef.current.distance > 5) {
+          const ratio = currentDist / pinchRef.current.distance;
+          const next = Math.min(
+            1.5,
+            Math.max(1.0, Math.round(pinchRef.current.startScale * ratio * 20) / 20)
+          );
+          setFontScale(next);
+        }
+      }
+    };
+
+    const onTouchEnd = (e) => {
+      e.stopPropagation();
+      if (!e.touches || e.touches.length < 2) {
+        pinchRef.current.distance = null;
+      }
+    };
+
+    const onGesture = (e) => {
+      e.preventDefault();
       e.stopPropagation();
     };
-    el.addEventListener('wheel', blockWheel, { passive: false });
+
+    backdrop.addEventListener('wheel', onWheel, { passive: false });
+    backdrop.addEventListener('touchstart', onTouchStart, { passive: false });
+    backdrop.addEventListener('touchmove', onTouchMove, { passive: false });
+    backdrop.addEventListener('touchend', onTouchEnd, { passive: false });
+    backdrop.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    backdrop.addEventListener('gesturestart', onGesture, { passive: false });
+    backdrop.addEventListener('gesturechange', onGesture, { passive: false });
+    backdrop.addEventListener('gestureend', onGesture, { passive: false });
+
     return () => {
-      el.removeEventListener('wheel', blockWheel);
+      backdrop.removeEventListener('wheel', onWheel);
+      backdrop.removeEventListener('touchstart', onTouchStart);
+      backdrop.removeEventListener('touchmove', onTouchMove);
+      backdrop.removeEventListener('touchend', onTouchEnd);
+      backdrop.removeEventListener('touchcancel', onTouchEnd);
+      backdrop.removeEventListener('gesturestart', onGesture);
+      backdrop.removeEventListener('gesturechange', onGesture);
+      backdrop.removeEventListener('gestureend', onGesture);
     };
   }, [session]);
 
@@ -262,13 +313,10 @@ export default function PhoneMessengerModal() {
       role="dialog"
       aria-modal="true"
       aria-label={activeConfig.ariaLabel}
-      onWheel={(e) => e.stopPropagation()}
     >
       <div
+        ref={deviceRef}
         className={`phone-device ${activeConfig.themeClass} ${isClosing ? 'is-closing' : ''}`}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
       >
         {/* Top Pixel Status Bar */}
         <div className="phone-status-bar">
@@ -299,7 +347,7 @@ export default function PhoneMessengerModal() {
               type="button"
               className="phone-zoom-btn"
               onClick={() =>
-                setFontScale((s) => (s >= 1.3 ? 1 : Math.round((s + 0.15) * 100) / 100))
+                setFontScale((s) => (s >= 1.4 ? 1 : Math.round((s + 0.15) * 100) / 100))
               }
               aria-label="Toggle chat text size"
               title={`Chat text size: ${fontScale}x (Click to cycle)`}
@@ -327,12 +375,7 @@ export default function PhoneMessengerModal() {
         <div
           className="phone-messages"
           ref={chatScrollRef}
-          onWheel={(e) => e.stopPropagation()}
-          style={
-            fontScale > 1
-              ? { fontSize: `${fontScale * 11.8}px` }
-              : undefined
-          }
+          style={{ '--phone-chat-scale': fontScale }}
         >
           <div className="phone-date-pill">{activeConfig.feedDatePill}</div>
 

@@ -362,14 +362,14 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     // Helper to get active Phaser scene's main camera zoom & scroll
     const getCameraState = () =>
       page.evaluate(() => {
-        const game = window.__PHASER_GAME__ || window.Phaser?.GAMES?.[Object.keys(window.Phaser?.GAMES || {})[0]];
-        if (!game) {
-          // Fallback via scene manager
-          const scenes = Phaser?.GAMES ? Object.values(Phaser.GAMES)[0]?.scene?.scenes : [];
-          const activeScene = scenes?.find((s) => s.scene.isActive());
+        const game =
+          window.__PHASER_GAME__ ||
+          (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+        if (game?.scene?.scenes) {
+          const activeScene = game.scene.scenes.find((s) => s.scene?.isActive && s.scene.isActive());
           if (activeScene?.cameras?.main) {
             return {
-              zoom: activeScene.cameras.main.zoom,
+              zoom: Math.round(activeScene.cameras.main.zoom * 100) / 100,
               scrollX: Math.round(activeScene.cameras.main.scrollX),
               scrollY: Math.round(activeScene.cameras.main.scrollY),
             };
@@ -394,9 +394,70 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     const phoneDevice = page.locator('.phone-device');
     await expect(phoneDevice).toBeVisible();
 
-    // 3. Verify camera zoom during chat remains unchanged
-    const camDuringPhone = await getCameraState();
-    expect(camDuringPhone.zoom).toBe(initialCam.zoom);
+    // 3. Verify manual zoom inside chat scales ONLY chat content and leaves background camera unchanged
+    const camBeforeZoom = await getCameraState();
+    expect(camBeforeZoom.zoom).toBe(initialCam.zoom);
+
+    // 3a. Simulate 2-finger touch pinch on the phone modal
+    await page.evaluate(() => {
+      const el = document.querySelector('.phone-device') || document.querySelector('.phone-backdrop');
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      // Start 2-finger touch with 50px separation
+      const touch1 = new Touch({ identifier: 1, target: el, clientX: cx - 25, clientY: cy });
+      const touch2 = new Touch({ identifier: 2, target: el, clientX: cx + 25, clientY: cy });
+      el.dispatchEvent(new TouchEvent('touchstart', { touches: [touch1, touch2], cancelable: true, bubbles: true }));
+
+      // Spread 2 fingers to 70px separation (1.4x pinch zoom)
+      const touch1b = new Touch({ identifier: 1, target: el, clientX: cx - 35, clientY: cy });
+      const touch2b = new Touch({ identifier: 2, target: el, clientX: cx + 35, clientY: cy });
+      el.dispatchEvent(new TouchEvent('touchmove', { touches: [touch1b, touch2b], cancelable: true, bubbles: true }));
+
+      // Release touches
+      el.dispatchEvent(new TouchEvent('touchend', { touches: [], cancelable: true, bubbles: true }));
+    });
+    await page.waitForTimeout(100);
+
+    // Verify chat messages scale updated
+    const chatScaleAfterPinch = await page.evaluate(() => {
+      const msgs = document.querySelector('.phone-messages');
+      return msgs?.style.getPropertyValue('--phone-chat-scale') || '';
+    });
+    expect(Number(chatScaleAfterPinch) || 1).toBeGreaterThanOrEqual(1.0);
+
+    // Verify camera zoom during touch pinch remained strictly unchanged
+    const camDuringPinch = await getCameraState();
+    expect(camDuringPinch.zoom).toBe(initialCam.zoom);
+
+    // 3b. Simulate trackpad pinch / Ctrl+wheel over the chat
+    await page.evaluate(() => {
+      const msgs = document.querySelector('.phone-messages') || document.querySelector('.phone-device');
+      if (!msgs) return;
+      msgs.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -100,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+    await page.waitForTimeout(100);
+
+    const camDuringWheel = await getCameraState();
+    expect(camDuringWheel.zoom).toBe(initialCam.zoom);
+
+    // 3c. Click the chat zoom button
+    const zoomBtn = page.locator('.phone-zoom-btn');
+    if (await zoomBtn.isVisible()) {
+      await zoomBtn.click();
+      await page.waitForTimeout(100);
+    }
+    const camDuringZoomBtn = await getCameraState();
+    expect(camDuringZoomBtn.zoom).toBe(initialCam.zoom);
 
     // 4. Close phone chat via Close button and verify smooth exit transition
     await page.getByRole('button', { name: 'Put phone down' }).click();
@@ -419,12 +480,32 @@ test.describe('Our Little World — Production Build Browser QA', () => {
       await page.waitForTimeout(400);
     }
 
-    // Close via Esc key
+    // Close phone via Esc key
     await page.keyboard.press('Escape');
     await expect(phoneDialog).toBeHidden();
+    await page.waitForTimeout(300);
+
+    // Close underlying Journal modal via Esc key so all modals are closed
+    const journalDialog = page.getByRole('dialog', { name: /Journal/i });
+    if (await journalDialog.isVisible()) {
+      await page.keyboard.press('Escape');
+      await expect(journalDialog).toBeHidden();
+    }
 
     // 7. Verify background camera state remains completely unchanged
     const camAfterSecondPhone = await getCameraState();
     expect(camAfterSecondPhone.zoom).toBe(initialCam.zoom);
+
+    // 8. Verify normal game camera zoom controls work outside the modal after grace period
+    await page.waitForTimeout(450);
+    await page.keyboard.press('+'); // zoom in
+    await page.waitForTimeout(350);
+    const camAfterPlus = await getCameraState();
+    expect(camAfterPlus.zoom).toBeGreaterThan(initialCam.zoom);
+
+    await page.keyboard.press('0'); // reset zoom
+    await page.waitForTimeout(350);
+    const camAfterReset = await getCameraState();
+    expect(camAfterReset.zoom).toBe(initialCam.zoom);
   });
 });

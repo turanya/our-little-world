@@ -107,7 +107,18 @@ export default class CameraZoomSystem {
               targetZoom: this.targetZoom,
             };
           }
+          if (this.scene?.input) {
+            this.scene.input.enabled = false;
+          }
         } else {
+          if (this.scene?.input) {
+            this.scene.input.enabled = true;
+            if (this.scene.input.manager?.pointers) {
+              this.scene.input.manager.pointers.forEach((p) => {
+                if (p && typeof p.reset === 'function') p.reset();
+              });
+            }
+          }
           if (this.savedCameraState) {
             this.targetZoom = this.savedCameraState.targetZoom;
             this.currentZoom = this.savedCameraState.currentZoom;
@@ -118,7 +129,7 @@ export default class CameraZoomSystem {
           this.activeTouches.clear();
           this.pinchInitialDistance = null;
           this.pinchInitialZoom = null;
-          this.modalCloseGracePeriodUntil = Date.now() + 300;
+          this.modalCloseGracePeriodUntil = Date.now() + 350;
         }
       }
     });
@@ -233,7 +244,10 @@ export default class CameraZoomSystem {
   }
 
   handlePointerDown(pointer) {
-    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) return;
+    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) {
+      this.activeTouches.clear();
+      return;
+    }
     if (pointer.isDown && pointer.id !== undefined) {
       this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
       if (this.activeTouches.size === 2) {
@@ -245,7 +259,10 @@ export default class CameraZoomSystem {
   }
 
   handlePointerMove(pointer) {
-    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) return;
+    if (storyManager.isModalOpen() || Date.now() < this.modalCloseGracePeriodUntil) {
+      this.activeTouches.clear();
+      return;
+    }
     if (this.activeTouches.has(pointer.id)) {
       this.activeTouches.set(pointer.id, { x: pointer.x, y: pointer.y });
       if (this.activeTouches.size === 2 && this.pinchInitialDistance) {
@@ -418,6 +435,7 @@ export default class CameraZoomSystem {
 
   destroy() {
     if (this.scene?.input) {
+      this.scene.input.enabled = true;
       this.scene.input.off('wheel', this.handleWheel);
       this.scene.input.off('pointerdown', this.handlePointerDown);
       this.scene.input.off('pointermove', this.handlePointerMove);

@@ -796,7 +796,6 @@ img,
 
 .phone-backdrop.is-closing {
   opacity: 0;
-  pointer-events: none;
 }
 
 .phone-device {
@@ -812,6 +811,7 @@ img,
     0 0 0 3px #090812,
     0 18px 44px rgba(0, 0, 0, 0.82);
   overflow: hidden;
+  touch-action: none;
   transform-origin: center center;
   animation: phoneZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -970,6 +970,10 @@ img,
   font-style: italic;
 }
 
+.game-viewport.has-active-modal .game-canvas-container {
+  pointer-events: none !important;
+}
+
 .phone-messages {
   flex: 1;
   overflow-y: auto;
@@ -979,8 +983,11 @@ img,
   gap: 10px;
   background-color: #100f1f;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
   overscroll-behavior: contain;
+  --chat-font-size: calc(11.8px * var(--phone-chat-scale, 1));
+  --chat-meta-size: calc(9.5px * var(--phone-chat-scale, 1));
+  --chat-title-size: calc(12px * var(--phone-chat-scale, 1));
 }
 
 .phone-date-pill {
@@ -1039,7 +1046,7 @@ img,
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 9.5px;
+  font-size: var(--chat-meta-size, 9.5px);
   font-weight: bold;
   color: #e59866;
   margin-bottom: 4px;
@@ -1050,7 +1057,7 @@ img,
 }
 
 .phone-bubble-text {
-  font-size: 11.8px;
+  font-size: var(--chat-font-size, 11.8px);
   line-height: 1.48;
   color: #f4ede2;
 }
@@ -1075,7 +1082,7 @@ img,
 }
 
 .phone-reflection-title {
-  font-size: 12px;
+  font-size: var(--chat-title-size, 12px);
   font-weight: bold;
   color: #fce068;
   margin-bottom: 7px;
@@ -1083,7 +1090,7 @@ img,
 }
 
 .phone-reflection-text {
-  font-size: 11.8px;
+  font-size: var(--chat-font-size, 11.8px);
   line-height: 1.52;
   color: #ebe2d3;
   margin-top: 6px;

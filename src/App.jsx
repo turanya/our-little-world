@@ -9,6 +9,7 @@ import './styles/index.css';
 export default function App() {
   const phaserGameRef = useRef(null);
   const [applySwUpdate, setApplySwUpdate] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(() => storyManager.isModalOpen());
 
   useEffect(() => {
     // Purge any stored zoom values immediately so every session starts at standard 1.00x fit
@@ -16,11 +17,19 @@ export default function App() {
       localStorage.removeItem('our_little_world_zoom_v1');
     } catch {}
 
+    const unsubStory = storyManager.subscribe(() => {
+      setIsModalOpen(storyManager.isModalOpen());
+    });
+
     registerServiceWorker({
       onUpdateReady: (applyFn) => {
         setApplySwUpdate(() => applyFn);
       },
     });
+
+    return () => {
+      unsubStory();
+    };
   }, []);
 
   const handleGameReady = useCallback((game) => {
@@ -50,7 +59,7 @@ export default function App() {
   }, []);
 
   return (
-    <main className="game-viewport">
+    <main className={`game-viewport ${isModalOpen ? 'has-active-modal' : ''}`}>
       <GameCanvas onGameReady={handleGameReady} />
       <JournalModal
         onResetWorld={restartCampusFromState}

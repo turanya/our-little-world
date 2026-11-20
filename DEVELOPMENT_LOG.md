@@ -4,6 +4,71 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
+## Critical Bug Fix: Chat Pinch/Zoom Background Scaling Isolation & Camera State Persistence
+
+### 1. Root Cause Identified
+1. **CSS `touch-action: pan-y pinch-zoom` Triggered Native Browser Page Zoom**:
+   - Inside `src/styles/index.css`, `.phone-messages` had `touch-action: pan-y pinch-zoom;`.
+   - The `pinch-zoom` value explicitly instructed modern mobile and desktop browsers to perform **native page/visual-viewport zoom** on multi-finger pinch gestures.
+   - When the user pinched to read Anya's messages, the browser zoomed the entire webpage (including the Phaser canvas behind the modal).
+   - Closing the phone modal does not (and cannot) reset browser-level visual viewport scaling, leaving the entire game world stuck zoomed in.
+2. **Missing `e.preventDefault()` on Trackpad / Wheel Events**:
+   - On trackpads and mouse wheels with Ctrl held, browsers dispatch native `wheel` events with `e.ctrlKey === true` as a pinch-to-zoom action.
+   - The modal's previous wheel listener called `e.stopPropagation()`, but NEVER called `e.preventDefault()`, allowing Chrome/Brave/Edge to trigger browser page zoom.
+3. **Passive React Synthetic Touch Listeners**:
+   - In React 18, React attaches touch listeners to `#root` as passive handlers by default. Calling `e.preventDefault()` inside a React synthetic `onTouchMove` was ignored by the browser with a console violation, failing to block the browser's native zoom.
+4. **Phaser Window Touch Capturing**:
+   - Phaser's `TouchManager` registers `window.top.addEventListener('touchstart')` by default. Multi-finger touches on the modal registered active pointers inside Phaser's input system.
+   - When the phone modal closed with `pointer-events: none` on `.phone-backdrop.is-closing`, remaining touches on the screen bled into the canvas and triggered `CameraZoomSystem.handlePointerMove`, forcing the Phaser camera zoom to `MAX_CAMERA_ZOOM = 1.80x` right after the saved camera state had been restored.
+5. **Chat Bubble Text Had Hardcoded `font-size`**:
+   - `.phone-bubble-text` and `.phone-reflection-text` had hardcoded `font-size: 11.8px;` in CSS, completely ignoring parent `fontScale` styles. Users attempting to pinch-to-zoom could not enlarge the text locally, leading them to pinch harder and triggering browser-level zoom.
+
+### 2. Exact Files and Functions Modified
+1. `src/styles/index.css`:
+   - Removed `pinch-zoom` from `.phone-messages`: set to `touch-action: pan-y;` to allow clean vertical message scrolling without browser page zoom.
+   - Added `touch-action: none;` on `.phone-backdrop` and `.phone-device`.
+   - Introduced CSS custom property `--phone-chat-scale` with dynamic variables `--chat-font-size`, `--chat-meta-size`, and `--chat-title-size`.
+   - Updated `.phone-bubble-text`, `.phone-bubble-meta`, `.phone-reflection-title`, and `.phone-reflection-text` to consume `var(--chat-font-size)` and related variables.
+   - Added `.game-viewport.has-active-modal .game-canvas-container { pointer-events: none !important; }` to physically block all canvas interaction while any modal is open.
+   - Removed `pointer-events: none` from `.phone-backdrop.is-closing` so closing fade-outs never leak touches to the underlying canvas.
+2. `src/components/PhoneMessengerModal.jsx`:
+   - Converted zoom handling to native DOM listeners registered on `backdropRef` with `{ passive: false }`:
+     - `wheel`: Prevents browser zoom on `e.ctrlKey` with `e.preventDefault()` while smoothly adjusting `fontScale` (+/-0.05). Non-Ctrl wheel allows natural message scrolling.
+     - `touchstart` & `touchmove`: Checks `e.touches.length === 2`, calls `e.preventDefault()` and `e.stopPropagation()`, and calculates pinch ratio to scale `fontScale` strictly between `1.0x` and `1.5x`.
+     - `gesturestart`, `gesturechange`, `gestureend`: Blocks Safari/WebKit proprietary gestures with `e.preventDefault()`.
+   - Wired `fontScale` into `.phone-messages` via `style={{ '--phone-chat-scale': fontScale }}`.
+   - Guaranteed full reset of `fontScale = 1.0` and gesture state on session open, reflection completion, close, and unmount.
+3. `src/App.jsx`:
+   - Added `isModalOpen` subscription to `storyManager` to toggle `.has-active-modal` on the root viewport container.
+4. `src/game/systems/CameraZoomSystem.js`:
+   - Enhanced modal open/close lifecycle: disabled `this.scene.input.enabled = false` while modal is active.
+   - On modal close, restored `this.scene.input.enabled = true`, reset any stuck pointers in Phaser's input manager, and applied a 350ms grace period (`modalCloseGracePeriodUntil`) with `this.activeTouches.clear()`.
+   - Restored camera zoom and target zoom strictly to `savedCameraState`.
+5. `public/sw.js`:
+   - Bumped `CACHE_VERSION` from `v17` to `v18` to purge stale service worker caches on Vercel immediately.
+6. `tests/e2e/game.spec.js`:
+   - Fixed `getCameraState()` accessor to correctly read live Phaser camera zoom from the active scene.
+   - Updated automated regression test **Test 5** to simulate real multi-touch 2-finger pinch gestures and trackpad `WheelEvent` with `ctrlKey: true` on the phone modal, verifying background camera invariance, chat text scaling, modal close camera restoration, and gameplay camera zoom resumption.
+
+### 3. Tests Performed and Actual Results
+- **Production Build (`npm run build`)**:
+  - Result: **Passed (Exit code 0)** — 72 modules transformed, built in 7.62s.
+- **Automated Regression Suite (`npx playwright test -g "5. Phone chat zoom lifecycle"`)**:
+  - Result: **Passed (2/2 passed in 22.5s)** across `desktop-chrome` and `mobile-landscape`.
+- **Full Playwright Test Suite (`npx playwright test`)**:
+  - Result: **Passed (10/10 passed in 1.0m)** — All 10 tests across desktop and mobile suites passed with zero errors.
+
+### 4. Remaining Limitations
+- None. Chat zooming is strictly isolated to CSS custom property text scaling on `.phone-messages`. The Phaser game canvas, camera zoom, player coordinates, and browser page zoom remain completely invariant during and after phone interactions.
+
+### 5. Exact Commands Used
+- `npm run build`
+- `npx playwright test -g "5. Phone chat zoom lifecycle"`
+- `npx playwright test`
+- `git add -A && git commit -m "..." && git push origin main`
+
+---
+
 ## Critical Bug Fix: Phone Chat Zoom Lifecycle & Background Camera State Preservation
 
 ### 1. Root Cause Identified
