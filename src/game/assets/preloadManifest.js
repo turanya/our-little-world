@@ -13,6 +13,7 @@ import {
   generateInteriorAssets,
   generateBackgroundStudentTextures,
   generateHanumanVatikaAssets,
+  generatePlutoneMallAssets,
 } from './assetGenerator.js';
 
 export const PRELOAD_TASKS = [
@@ -24,6 +25,7 @@ export const PRELOAD_TASKS = [
   { id: 'interiors', label: 'Furnishing CUPGS, Canteen & Himalaya Hall...', run: generateInteriorAssets },
   { id: 'ambient_students', label: 'Preparing Campus Students...', run: generateBackgroundStudentTextures },
   { id: 'hanuman_vatika', label: 'Crafting Hanuman Vatika Gardens...', run: generateHanumanVatikaAssets },
+  { id: 'plutone_mall', label: 'Building Plutone Mall & Cinema...', run: generatePlutoneMallAssets },
 ];
 
 /**

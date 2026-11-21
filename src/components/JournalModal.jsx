@@ -12,6 +12,7 @@ import { ensureChapter1Initialized } from '../data/storyChapter1.js';
 import { ensureChapter2Unlocked } from '../data/storyChapter2.js';
 import { ensureChapter3Unlocked } from '../data/storyChapter3.js';
 import { ensureChapter4Unlocked } from '../data/storyChapter4.js';
+import { ensureChapter5Unlocked } from '../data/storyChapter5.js';
 import {
   ALL_STORY_MEMORIES,
   RELATIONSHIP_TIMELINE_ENTRIES,
@@ -23,6 +24,7 @@ const CHAPTER_1_MEMORY_ITEMS = ALL_STORY_MEMORIES.filter((m) => m.chapterNumber 
 const CHAPTER_2_MEMORY_ITEMS = ALL_STORY_MEMORIES.filter((m) => m.chapterNumber === 2);
 const CHAPTER_3_MEMORY_ITEMS = ALL_STORY_MEMORIES.filter((m) => m.chapterNumber === 3);
 const CHAPTER_4_MEMORY_ITEMS = ALL_STORY_MEMORIES.filter((m) => m.chapterNumber === 4);
+const CHAPTER_5_MEMORY_ITEMS = ALL_STORY_MEMORIES.filter((m) => m.chapterNumber === 5);
 
 function formatTimePeriod(period) {
   if (!period) return 'Morning';
@@ -73,7 +75,7 @@ function compressUserPhotoFile(file, maxEdge = 640) {
 /**
  * JournalModal renders the pixel-art In-Game Journal overlay ([J] key or tap button).
  * Displays current chapter & description, active/completed quests with objectives,
- * collected story memories across Chapters 1–4 with side-effect-free Memory Replay,
+ * collected story memories across Chapters 1–5 with side-effect-free Memory Replay,
  * Relationship Timeline & optional Personal Photo Scrapbook, Save Progress, and confirmed Reset.
  */
 export default function JournalModal({ onResetWorld, onRestoreBackup }) {
@@ -93,6 +95,7 @@ export default function JournalModal({ onResetWorld, onRestoreBackup }) {
     ensureChapter2Unlocked(storyManager);
     ensureChapter3Unlocked(storyManager);
     ensureChapter4Unlocked(storyManager);
+    ensureChapter5Unlocked(storyManager);
   }, []);
 
   // Subscribe to StoryManager updates so Journal always reflects live progress
@@ -532,11 +535,13 @@ export default function JournalModal({ onResetWorld, onRestoreBackup }) {
                   <h3 className="journal-section-title">ACTIVE QUESTS</h3>
                   {activeQuests.length === 0 ? (
                     <div className="journal-empty-card">
-                      {storyManager.hasFlag('chapter_4_completed')
-                        ? 'All available Chapters 1–4 quests are complete. Walk around BPUT Campus with Anya, revisit Hanuman Vatika, check the Scrapbook Timeline, or replay any Memory!'
-                        : storyManager.hasFlag('chapter_3_completed')
-                          ? 'Chapter 3 is complete (June 5, 2023). Head to BPUT Main Gate or talk to Anya to visit Hanuman Vatika!'
-                          : 'All current quests are complete. Explore BPUT Campus or check your collected Memories!'}
+                      {storyManager.hasFlag('chapter_5_completed')
+                        ? 'All available Chapters 1–5 quests are complete. Walk around BPUT Campus with Anya, revisit Plutone Mall, Hanuman Vatika, check the Scrapbook Timeline, or replay any Memory!'
+                        : storyManager.hasFlag('chapter_4_completed')
+                          ? 'Chapter 4 is complete. Head to BPUT Main Gate or talk to Anya to visit Plutone Mall together!'
+                          : storyManager.hasFlag('chapter_3_completed')
+                            ? 'Chapter 3 is complete (June 5, 2023). Head to BPUT Main Gate or talk to Anya to visit Hanuman Vatika!'
+                            : 'All current quests are complete. Explore BPUT Campus or check your collected Memories!'}
                     </div>
                   ) : (
                     activeQuests.map((q) => (
@@ -605,6 +610,19 @@ export default function JournalModal({ onResetWorld, onRestoreBackup }) {
                       CHAPTER_1_MEMORY_ITEMS.length +
                         CHAPTER_2_MEMORY_ITEMS.length +
                         CHAPTER_3_MEMORY_ITEMS.length +
+                        idx +
+                        1
+                    )
+                  )}
+
+                  <h3 className="journal-section-title">CHAPTER 5 — PLUTONE MALL</h3>
+                  {CHAPTER_5_MEMORY_ITEMS.map((memDef, idx) =>
+                    renderMemoryCard(
+                      memDef,
+                      CHAPTER_1_MEMORY_ITEMS.length +
+                        CHAPTER_2_MEMORY_ITEMS.length +
+                        CHAPTER_3_MEMORY_ITEMS.length +
+                        CHAPTER_4_MEMORY_ITEMS.length +
                         idx +
                         1
                     )

@@ -19,6 +19,7 @@ import { ensureChapter1Initialized, CHAPTER_1_QUESTS } from '../../data/storyCha
 import { ensureChapter2Unlocked } from '../../data/storyChapter2.js';
 import { ensureChapter3Unlocked } from '../../data/storyChapter3.js';
 import { ensureChapter4Unlocked } from '../../data/storyChapter4.js';
+import { ensureChapter5Unlocked } from '../../data/storyChapter5.js';
 
 /**
  * CollegeScene is the main playable BPUT campus environment scene.
@@ -62,6 +63,7 @@ export default class CollegeScene extends Phaser.Scene {
     ensureChapter2Unlocked(storyManager);
     ensureChapter3Unlocked(storyManager);
     ensureChapter4Unlocked(storyManager);
+    ensureChapter5Unlocked(storyManager);
 
     this.physics.world.setBounds(0, 0, BPUT_WORLD_WIDTH, BPUT_WORLD_HEIGHT);
 

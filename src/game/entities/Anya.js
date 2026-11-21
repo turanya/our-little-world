@@ -11,6 +11,7 @@ import {
   buildChapter3PromptPhoneDialogue,
 } from '../../data/storyChapter3.js';
 import { CHAPTER_4_MEMORIES } from '../../data/storyChapter4.js';
+import { CHAPTER_5_MEMORIES } from '../../data/storyChapter5.js';
 
 /**
  * Anya Entity
@@ -19,8 +20,8 @@ import { CHAPTER_4_MEMORIES } from '../../data/storyChapter4.js';
  * - Thin, silky black hair reaching almost her waist
  * - Brown elbow-length shirt & beige baggy trousers
  * - Approx 5'6" proportions
- * - Drives Chapter 1–4 story interactions, Campus Walk-Together Mode (post June 5, 2023),
- *   and Hanuman Vatika exploration alongside Rocky.
+ * - Drives Chapter 1–5 story interactions, Campus Walk-Together Mode (post June 5, 2023),
+ *   Hanuman Vatika exploration, and Plutone Mall date alongside Rocky.
  */
 export default class Anya extends NPC {
   /**
@@ -55,6 +56,22 @@ export default class Anya extends NPC {
    * (strictly gated behind relationship_official === true), and Hanuman Vatika options.
    */
   getDialogueForStory(story) {
+    // Inside Plutone Mall — date atmosphere & cinema / food court reflection
+    if (this.sceneContext === 'plutone_mall') {
+      const hasMem7 = story.hasMemory(CHAPTER_5_MEMORIES.plutoneMallDate.id);
+      const isWatched = story.hasFlag('pm_watched_movie');
+      return [
+        {
+          speaker: 'Anya',
+          text: hasMem7
+            ? 'That was such a nice date, Rocky. Watching Moana 2 and grabbing food at the food court was really fun!'
+            : isWatched
+              ? "Moana 2 was great! Now let's head over to the food court to grab something tasty to eat."
+              : "Let's head over to the cinema box office to catch Moana 2!",
+        },
+      ];
+    }
+
     // Inside Hanuman Vatika — peaceful atmosphere only (no fabricated historical dialogue)
     if (this.sceneContext === 'hanuman_vatika') {
       const hasMem6 = story.hasMemory(CHAPTER_4_MEMORIES.hanumanVatikaDate.id);
@@ -95,13 +112,16 @@ export default class Anya extends NPC {
     }
 
     // Post-June 5, 2023 (relationship_official === true):
-    // Offer Campus Walk-Together Mode toggle + Travel to Hanuman Vatika (Chapter 4)
+    // Offer Campus Walk-Together Mode toggle + Travel to Hanuman Vatika (Chapter 4) & Plutone Mall (Chapter 5)
     if (story.isWalkTogetherUnlocked && story.isWalkTogetherUnlocked()) {
       const walking = story.isWalkTogetherActive();
       const hasMem6 = story.hasMemory(CHAPTER_4_MEMORIES.hanumanVatikaDate.id);
-      const greeting = hasMem6
-        ? 'Good seeing you, Rocky. Hanuman Vatika was so peaceful — want to stroll around campus?'
-        : 'Still feels good knowing June 5, 2023 made it official. What would you like to do, Rocky?';
+      const hasMem7 = story.hasMemory(CHAPTER_5_MEMORIES.plutoneMallDate.id);
+      const greeting = hasMem7
+        ? 'Good seeing you, Rocky. Watching Moana 2 at Plutone Mall was wonderful — want to stroll around campus?'
+        : hasMem6
+          ? 'Good seeing you, Rocky. Hanuman Vatika was so peaceful — want to stroll around campus?'
+          : 'Still feels good knowing June 5, 2023 made it official. What would you like to do, Rocky?';
 
       const choices = [
         walking
@@ -134,6 +154,21 @@ export default class Anya extends NPC {
             returnDirection: 'left',
           },
         },
+        ...(hasMem6
+          ? [
+              {
+                label: hasMem7
+                  ? 'Visit Plutone Mall together again'
+                  : 'Head to Plutone Mall together (Date: Moana 2 & Food Court)',
+                transition: {
+                  targetScene: 'PlutoneMallScene',
+                  returnX: 85 * 32,
+                  returnY: 19 * 32,
+                  returnDirection: 'left',
+                },
+              },
+            ]
+          : []),
         {
           label: 'Just saying hi',
           next: ['See you around BPUT campus, Rocky!'],

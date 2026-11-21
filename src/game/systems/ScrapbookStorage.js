@@ -24,6 +24,11 @@ export const SCRAPBOOK_PHOTO_SLOTS = [
     placeholderHint: 'Optional slot — attach a photo from Hanuman Vatika',
   },
   {
+    id: 'slot_plutone_mall',
+    title: 'Plutone Mall — Cinema & Food Court',
+    placeholderHint: 'Optional slot — attach a photo from Plutone Mall or movie date',
+  },
+  {
     id: 'slot_our_little_world',
     title: 'Our Favorite Moment',
     placeholderHint: 'Optional slot — attach any personal couple photo',

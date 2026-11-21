@@ -49,6 +49,7 @@ export default function App() {
       'CanteenInteriorScene',
       'HimalayaInteriorScene',
       'HanumanVatikaScene',
+      'PlutoneMallScene',
     ];
     scenesToStop.forEach((key) => {
       if (game.scene.isActive(key)) {

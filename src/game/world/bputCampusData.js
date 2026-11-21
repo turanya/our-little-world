@@ -441,9 +441,14 @@ export const BPUT_INTERACTABLES = [
     prompt: 'Main Gate',
     getDialogue: (story) => {
       if (story && story.hasFlag('chapter_3_completed')) {
+        const canVisitMall =
+          story.hasFlag('chapter_4_completed') || story.hasMemory('mem_6_hanuman_vatika');
+        const hasMem7 = story.hasMemory('mem_7_plutone_mall');
         return [
           {
-            text: 'Biju Patnaik University of Technology, Rourkela — Main Entrance Gate. From here, the road leads out into Rourkela toward Hanuman Vatika.',
+            text: canVisitMall
+              ? 'Biju Patnaik University of Technology, Rourkela — Main Entrance Gate. From here, you can travel into Rourkela toward Hanuman Vatika or Plutone Mall.'
+              : 'Biju Patnaik University of Technology, Rourkela — Main Entrance Gate. From here, the road leads out into Rourkela toward Hanuman Vatika.',
             choices: [
               {
                 label: 'Travel to Hanuman Vatika with Anya',
@@ -454,6 +459,24 @@ export const BPUT_INTERACTABLES = [
                   returnDirection: 'left',
                 },
               },
+              ...(canVisitMall
+                ? [
+                    {
+                      label: hasMem7
+                        ? 'Travel to Plutone Mall with Anya again'
+                        : 'Travel to Plutone Mall with Anya (Date: Moana 2 & Food Court)',
+                      transition: {
+                        targetScene: 'PlutoneMallScene',
+                        spawnX: 16 * 32,
+                        spawnY: 20.5 * 32,
+                        direction: 'up',
+                        returnX: 85 * 32,
+                        returnY: 19 * 32,
+                        returnDirection: 'left',
+                      },
+                    },
+                  ]
+                : []),
               {
                 label: 'Stay on BPUT Campus',
                 next: ['You stay on the tree-lined campus avenue for now.'],

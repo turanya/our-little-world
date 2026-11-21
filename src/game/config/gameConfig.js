@@ -7,6 +7,7 @@ import CupgsInteriorScene from '../scenes/CupgsInteriorScene.js';
 import CanteenInteriorScene from '../scenes/CanteenInteriorScene.js';
 import HimalayaInteriorScene from '../scenes/HimalayaInteriorScene.js';
 import HanumanVatikaScene from '../scenes/HanumanVatikaScene.js';
+import PlutoneMallScene from '../scenes/PlutoneMallScene.js';
 
 // Fixed logical game resolution (standard 16:9 pixel-art resolution)
 // 640x360 provides crisp integer scaling to 720p (2x), 1080p (3x), 1440p (4x), and 4K (6x)
@@ -66,5 +67,6 @@ export const createGameConfig = (parentContainer) => ({
     CanteenInteriorScene,
     HimalayaInteriorScene,
     HanumanVatikaScene,
+    PlutoneMallScene,
   ],
 });

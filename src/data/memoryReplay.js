@@ -18,6 +18,10 @@ import {
   CHAPTER_4_MEMORIES,
   buildHanumanVatikaReflectionDialogue,
 } from './storyChapter4.js';
+import {
+  CHAPTER_5_MEMORIES,
+  buildPlutoneMallReflectionDialogue,
+} from './storyChapter5.js';
 
 export const ALL_STORY_MEMORIES = [
   {
@@ -55,6 +59,12 @@ export const ALL_STORY_MEMORIES = [
     chapterNumber: 4,
     replayType: 'dialogue',
     lockHint: 'Complete Chapter 3, then travel from BPUT Main Gate (or invite Anya) to visit Hanuman Vatika together.',
+  },
+  {
+    ...CHAPTER_5_MEMORIES.plutoneMallDate,
+    chapterNumber: 5,
+    replayType: 'dialogue',
+    lockHint: 'Complete Chapter 4, then travel to Plutone Mall with Anya to watch Moana 2 and visit the food court.',
   },
 ];
 
@@ -94,6 +104,14 @@ export const RELATIONSHIP_TIMELINE_ENTRIES = [
     confirmedDate: false,
     title: 'Hanuman Vatika — First Date',
     note: 'Rocky and Anya\'s first date at Hanuman Vatika in the context of Hanuman Puja.',
+  },
+  {
+    id: 'tl_plutone_mall',
+    memoryId: CHAPTER_5_MEMORIES.plutoneMallDate.id,
+    dateDisplay: 'Date not specified',
+    confirmedDate: false,
+    title: 'Plutone Mall — Moana 2 & Food Court',
+    note: 'Rocky and Anya watched Moana 2 together at the cinema and enjoyed something tasty at the food court.',
   },
 ];
 
@@ -141,6 +159,8 @@ export function buildReadOnlyReplayPages(memoryId) {
     raw = buildMemory3Dialogue(null);
   } else if (memoryId === CHAPTER_4_MEMORIES.hanumanVatikaDate.id) {
     raw = buildHanumanVatikaReflectionDialogue(null);
+  } else if (memoryId === CHAPTER_5_MEMORIES.plutoneMallDate.id) {
+    raw = buildPlutoneMallReflectionDialogue();
   } else {
     return [];
   }

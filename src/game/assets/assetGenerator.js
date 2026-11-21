@@ -2559,5 +2559,591 @@ export function generateHanumanVatikaAssets(scene) {
   });
 }
 
+/**
+ * Procedural pixel-art assets for Milestone 15: Plutone Mall Date (Moana 2 & Food Court).
+ * Generates polished floor tiles, modern wall facades, cinema marquee, ocean adventure poster,
+ * cinema auditorium doors, ticket counter, concession stand, food court stalls, tables, booths,
+ * indoor planters, benches, digital directory kiosk, and entrance doors.
+ *
+ * @param {Phaser.Scene} scene
+ */
+export function generatePlutoneMallAssets(scene) {
+  if (!scene || !scene.textures) return;
+
+  const addTexture = (key, width, height, drawFn) => {
+    if (scene.textures.exists(key)) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    drawFn(ctx);
+    scene.textures.addCanvas(key, canvas);
+  };
+
+  // 1. Polished Mall Marble Floor (32x32)
+  addTexture('pm_floor_tile', 32, 32, (ctx) => {
+    ctx.fillStyle = '#f3ede2';
+    ctx.fillRect(0, 0, 32, 32);
+    // Subtle marble grain
+    ctx.fillStyle = '#eae2d3';
+    ctx.fillRect(4, 8, 12, 1);
+    ctx.fillRect(18, 20, 10, 1);
+    ctx.fillRect(8, 24, 6, 1);
+    // Polished light reflection sheen
+    ctx.fillStyle = '#faf7f2';
+    ctx.fillRect(2, 2, 28, 2);
+    ctx.fillRect(2, 4, 14, 2);
+    // Fine tile grout line
+    ctx.fillStyle = '#dcd3c1';
+    ctx.fillRect(31, 0, 1, 32);
+    ctx.fillRect(0, 31, 32, 1);
+  });
+
+  // 2. Decorative Pattern / Border Floor Tile (32x32)
+  addTexture('pm_floor_pattern', 32, 32, (ctx) => {
+    ctx.fillStyle = '#f3ede2';
+    ctx.fillRect(0, 0, 32, 32);
+    // Terracotta-gold inlaid geometric diamond motif
+    ctx.fillStyle = '#b8895b';
+    ctx.fillRect(14, 2, 4, 4);
+    ctx.fillRect(10, 6, 12, 4);
+    ctx.fillRect(6, 10, 20, 12);
+    ctx.fillRect(10, 22, 12, 4);
+    ctx.fillRect(14, 26, 4, 4);
+
+    ctx.fillStyle = '#e6c280';
+    ctx.fillRect(14, 6, 4, 4);
+    ctx.fillRect(10, 10, 12, 12);
+    ctx.fillRect(14, 22, 4, 4);
+
+    ctx.fillStyle = '#8f572a';
+    ctx.fillRect(14, 14, 4, 4);
+
+    // Grout lines
+    ctx.fillStyle = '#dcd3c1';
+    ctx.fillRect(31, 0, 1, 32);
+    ctx.fillRect(0, 31, 32, 1);
+  });
+
+  // 3. Modern Mall Storefront Wall / Header (32x32)
+  addTexture('pm_wall_mall', 32, 32, (ctx) => {
+    // Top dark fascia cornice
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(0, 0, 32, 6);
+    // Warm brass accent strip
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(0, 6, 32, 2);
+    // Architectural slate wall body
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(0, 8, 32, 20);
+    // Vertical panel shadow seams
+    ctx.fillStyle = '#2b3035';
+    ctx.fillRect(15, 8, 2, 20);
+    // Lower baseboard
+    ctx.fillStyle = '#1c1f23';
+    ctx.fillRect(0, 28, 32, 4);
+  });
+
+  // 4. Glass Balustrade / Atrium Railing (32x32)
+  addTexture('pm_glass_railing', 32, 32, (ctx) => {
+    // Brushed stainless steel handrail
+    ctx.fillStyle = '#ced4da';
+    ctx.fillRect(0, 0, 32, 4);
+    ctx.fillStyle = '#e9ecef';
+    ctx.fillRect(0, 0, 32, 1);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(0, 3, 32, 1);
+
+    // Translucent light blue tempered glass
+    ctx.fillStyle = 'rgba(168, 218, 220, 0.45)';
+    ctx.fillRect(2, 4, 28, 24);
+
+    // Diagonal glass reflections
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.fillRect(6, 6, 2, 14);
+    ctx.fillRect(8, 8, 2, 14);
+    ctx.fillRect(20, 10, 2, 12);
+
+    // Steel mounting posts
+    ctx.fillStyle = '#8d99ae';
+    ctx.fillRect(0, 4, 2, 26);
+    ctx.fillRect(30, 4, 2, 26);
+    ctx.fillStyle = '#6c757d';
+    ctx.fillRect(0, 28, 32, 4);
+  });
+
+  // 5. Mall Sign Banner ("PLUTONE MALL") (96x32)
+  addTexture('pm_mall_sign', 96, 32, (ctx) => {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(2, 28, 92, 4);
+    // Backing plaque
+    ctx.fillStyle = '#1a1a24';
+    ctx.fillRect(2, 2, 92, 26);
+    // Gold frame
+    ctx.strokeStyle = '#d4a373';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, 88, 22);
+
+    // Soft warm LED glow backing
+    ctx.fillStyle = 'rgba(255, 214, 10, 0.2)';
+    ctx.fillRect(8, 7, 80, 16);
+
+    // Pixel lettering for "PLUTONE MALL"
+    ctx.fillStyle = '#ffd60a';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PLUTONE MALL', 48, 16);
+  });
+
+  // 6. Cinema Marquee Sign ("PLUTONE CINEMAS") (96x32)
+  addTexture('pm_cinema_marquee', 96, 32, (ctx) => {
+    // Maroon cinema fascia
+    ctx.fillStyle = '#4a0e17';
+    ctx.fillRect(2, 2, 92, 26);
+    ctx.fillStyle = '#781d28';
+    ctx.fillRect(4, 4, 88, 22);
+
+    // Glowing marquee bulbs around perimeter
+    for (let x = 6; x <= 90; x += 6) {
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(x, 4, 2, 2);
+      ctx.fillRect(x, 24, 2, 2);
+    }
+    for (let y = 6; y <= 22; y += 4) {
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(4, y, 2, 2);
+      ctx.fillRect(90, y, 2, 2);
+    }
+
+    // "CINEMAS" banner
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PLUTONE CINEMA', 48, 15);
+  });
+
+  // 7. Ocean Adventure Poster (Moana 2 Tribute) (28x40)
+  // Original stylized artwork of an ocean voyaging adventure: starry night sky,
+  // glowing island peaks, and silhouetted voyaging canoe over turquoise waves.
+  addTexture('pm_poster_ocean', 28, 40, (ctx) => {
+    // Outer frame
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(0, 0, 28, 40);
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(1, 1, 26, 38);
+
+    // Poster background: twilight ocean sky
+    ctx.fillStyle = '#0b1d3a';
+    ctx.fillRect(2, 2, 24, 20);
+    ctx.fillStyle = '#10375c';
+    ctx.fillRect(2, 14, 24, 8);
+
+    // Stars in night sky
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(6, 4, 1, 1);
+    ctx.fillRect(14, 3, 1, 1);
+    ctx.fillRect(20, 5, 1, 1);
+    ctx.fillRect(9, 8, 1, 1);
+    ctx.fillRect(22, 10, 1, 1);
+
+    // Distant tropical island peaks
+    ctx.fillStyle = '#1b4332';
+    ctx.fillRect(16, 15, 8, 5);
+    ctx.fillRect(18, 12, 4, 4);
+    ctx.fillRect(19, 10, 2, 2);
+
+    // Glowing turquoise ocean waves
+    ctx.fillStyle = '#0077b6';
+    ctx.fillRect(2, 20, 24, 12);
+    ctx.fillStyle = '#48cae4';
+    ctx.fillRect(2, 22, 14, 2);
+    ctx.fillRect(12, 26, 12, 2);
+    ctx.fillStyle = '#90e0ef';
+    ctx.fillRect(4, 23, 6, 1);
+
+    // Voyaging sailboat silhouette
+    ctx.fillStyle = '#f4a261'; // warm claw sail
+    ctx.fillRect(8, 14, 4, 6);
+    ctx.fillRect(9, 11, 2, 3);
+    ctx.fillStyle = '#2b1b17'; // hull
+    ctx.fillRect(6, 20, 8, 2);
+
+    // Lower movie title banner
+    ctx.fillStyle = '#091e3a';
+    ctx.fillRect(2, 32, 24, 7);
+    ctx.fillStyle = '#f4a261';
+    ctx.fillRect(5, 34, 18, 2);
+    ctx.fillStyle = '#e76f51';
+    ctx.fillRect(7, 36, 14, 1);
+  });
+
+  // 8. General Animation / Adventure Poster (28x40)
+  addTexture('pm_poster_adventure', 28, 40, (ctx) => {
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(0, 0, 28, 40);
+    ctx.fillStyle = '#ced4da';
+    ctx.fillRect(1, 1, 26, 38);
+
+    // Sunset gradient sky
+    ctx.fillStyle = '#5a189a';
+    ctx.fillRect(2, 2, 24, 10);
+    ctx.fillStyle = '#e0aaff';
+    ctx.fillRect(2, 12, 24, 8);
+    ctx.fillStyle = '#ff9e00';
+    ctx.fillRect(2, 18, 24, 8);
+
+    // Mountains silhouette
+    ctx.fillStyle = '#240046';
+    ctx.fillRect(4, 16, 10, 8);
+    ctx.fillRect(12, 14, 12, 10);
+
+    // Title banner
+    ctx.fillStyle = '#10002b';
+    ctx.fillRect(2, 31, 24, 8);
+    ctx.fillStyle = '#ffb703';
+    ctx.fillRect(6, 34, 16, 2);
+  });
+
+  // 9. Cinema Auditorium Double Doors ("Auditorium 3") (48x44)
+  addTexture('pm_cinema_doors', 48, 44, (ctx) => {
+    // Dark door frame
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(0, 0, 48, 44);
+
+    // Top transom with Auditorium 3 illuminated sign
+    ctx.fillStyle = '#0f141c';
+    ctx.fillRect(4, 3, 40, 8);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(8, 6, 32, 2); // sign text glow
+
+    // Padded maroon acoustic double doors
+    ctx.fillStyle = '#4a0e17';
+    ctx.fillRect(3, 13, 20, 30);
+    ctx.fillRect(25, 13, 20, 30);
+
+    // Quilted panel accents
+    ctx.fillStyle = '#671d2b';
+    ctx.fillRect(5, 16, 16, 12);
+    ctx.fillRect(5, 30, 16, 11);
+    ctx.fillRect(27, 16, 16, 12);
+    ctx.fillRect(27, 30, 16, 11);
+
+    // Brass push bars
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(19, 25, 2, 10);
+    ctx.fillRect(27, 25, 2, 10);
+  });
+
+  // 10. Cinema Box Office / Ticket Counter (56x36)
+  addTexture('pm_box_office', 56, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(2, 32, 52, 4);
+
+    // Base counter in dark wood
+    ctx.fillStyle = '#2b1b17';
+    ctx.fillRect(4, 14, 48, 19);
+    // Granite countertop
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(2, 12, 52, 3);
+
+    // Ticket counter windows with glass & brass frames
+    ctx.fillStyle = 'rgba(168, 218, 220, 0.4)';
+    ctx.fillRect(8, 2, 18, 10);
+    ctx.fillRect(30, 2, 18, 10);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(8, 2, 18, 10);
+    ctx.strokeRect(30, 2, 18, 10);
+
+    // Ticket terminal & cash register
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(12, 8, 6, 5);
+    ctx.fillRect(34, 8, 6, 5);
+
+    // Soft illuminated lower base strip
+    ctx.fillStyle = '#f9c74f';
+    ctx.fillRect(6, 31, 44, 2);
+  });
+
+  // 11. Cinema Concession Stand (Popcorn & Snacks) (56x36)
+  addTexture('pm_concession_stand', 56, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(2, 32, 52, 4);
+
+    // Counter body
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(4, 14, 48, 19);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(2, 12, 52, 3);
+
+    // Popcorn machine (left)
+    ctx.fillStyle = '#c1121f';
+    ctx.fillRect(6, 2, 18, 11);
+    ctx.fillStyle = '#fdf0d5';
+    ctx.fillRect(8, 4, 14, 8);
+    // Golden popcorn inside
+    ctx.fillStyle = '#f4a261';
+    ctx.fillRect(9, 6, 12, 5);
+    ctx.fillStyle = '#ffe6a7';
+    ctx.fillRect(10, 5, 8, 3);
+
+    // Soda dispenser (right)
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(34, 3, 16, 10);
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(36, 7, 3, 3);
+    ctx.fillStyle = '#0077b6';
+    ctx.fillRect(41, 7, 3, 3);
+    ctx.fillStyle = '#2a9d8f';
+    ctx.fillRect(45, 7, 3, 3);
+  });
+
+  // 12. Food Court Counter 1: "Tasty Bites" (64x36)
+  addTexture('pm_food_counter_1', 64, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(2, 32, 60, 4);
+
+    // Warm timber counter front
+    ctx.fillStyle = '#7f4f24';
+    ctx.fillRect(4, 14, 56, 19);
+    ctx.fillStyle = '#936639';
+    for (let x = 8; x <= 56; x += 8) {
+      ctx.fillRect(x, 15, 1, 17);
+    }
+    // Stainless steel counter top & tray guide
+    ctx.fillStyle = '#ced4da';
+    ctx.fillRect(2, 12, 60, 3);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(2, 15, 60, 1);
+
+    // Overhead illuminated menu board
+    ctx.fillStyle = '#14213d';
+    ctx.fillRect(6, 1, 52, 10);
+    ctx.fillStyle = '#fca311';
+    ctx.fillRect(10, 3, 20, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(10, 6, 32, 1);
+    ctx.fillRect(10, 8, 24, 1);
+
+    // Hot steam food trays
+    ctx.fillStyle = '#f77f00';
+    ctx.fillRect(38, 9, 6, 3);
+    ctx.fillStyle = '#d62828';
+    ctx.fillRect(46, 9, 6, 3);
+  });
+
+  // 13. Food Court Counter 2: "Fresh Delights" (64x36)
+  addTexture('pm_food_counter_2', 64, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(2, 32, 60, 4);
+
+    // White subway tile facade
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(4, 14, 56, 19);
+    ctx.fillStyle = '#dee2e6';
+    for (let y = 17; y <= 31; y += 4) {
+      ctx.fillRect(4, y, 56, 1);
+    }
+    // Stainless steel counter top
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(2, 12, 60, 3);
+
+    // Overhead green health menu board
+    ctx.fillStyle = '#1b4332';
+    ctx.fillRect(6, 1, 52, 10);
+    ctx.fillStyle = '#74c69d';
+    ctx.fillRect(10, 3, 24, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(10, 6, 30, 1);
+    ctx.fillRect(10, 8, 22, 1);
+
+    // Fresh smoothies and bowls
+    ctx.fillStyle = '#ff758f';
+    ctx.fillRect(38, 9, 4, 3);
+    ctx.fillStyle = '#52b788';
+    ctx.fillRect(44, 9, 4, 3);
+    ctx.fillStyle = '#f4a261';
+    ctx.fillRect(50, 9, 4, 3);
+  });
+
+  // 14. Food Court Dining Table with Chairs (40x36)
+  addTexture('pm_food_table', 40, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(4, 28, 32, 6);
+
+    // Left modern chair
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(3, 10, 5, 12);
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(3, 16, 7, 6);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(4, 22, 2, 8);
+    ctx.fillRect(8, 22, 2, 8);
+
+    // Right modern chair
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(32, 10, 5, 12);
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(30, 16, 7, 6);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(30, 22, 2, 8);
+    ctx.fillRect(34, 22, 2, 8);
+
+    // Central round/square wooden table
+    ctx.fillStyle = '#ddb892';
+    ctx.fillRect(12, 8, 16, 16);
+    ctx.fillStyle = '#b08968';
+    ctx.fillRect(13, 9, 14, 14);
+    // Table pedestal base
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(18, 24, 4, 8);
+    ctx.fillRect(15, 31, 10, 2);
+
+    // Small centerpiece / table number
+    ctx.fillStyle = '#52b788';
+    ctx.fillRect(18, 14, 4, 4);
+    ctx.fillStyle = '#ffb703';
+    ctx.fillRect(19, 13, 2, 2);
+  });
+
+  // 15. Food Court Cozy Booth (48x36)
+  addTexture('pm_food_booth', 48, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(2, 30, 44, 5);
+
+    // Forest green plush upholstered booth backrest
+    ctx.fillStyle = '#2d6a4f';
+    ctx.fillRect(4, 4, 40, 14);
+    ctx.fillStyle = '#1b4332';
+    for (let x = 8; x <= 40; x += 6) {
+      ctx.fillRect(x, 6, 1, 10);
+    }
+    // Booth seat cushion
+    ctx.fillStyle = '#40916c';
+    ctx.fillRect(4, 18, 40, 8);
+
+    // Wooden table front
+    ctx.fillStyle = '#c49a6c';
+    ctx.fillRect(10, 18, 28, 12);
+    ctx.fillStyle = '#9c6644';
+    ctx.fillRect(12, 20, 24, 8);
+    // Chrome leg
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(22, 30, 4, 5);
+  });
+
+  // 16. Modern Indoor Mall Planter (32x36)
+  addTexture('pm_mall_planter', 32, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(2, 30, 28, 5);
+
+    // White architectural planter tub
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(4, 16, 24, 16);
+    ctx.fillStyle = '#dee2e6';
+    ctx.fillRect(4, 16, 2, 16);
+    ctx.fillRect(26, 16, 2, 16);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(4, 30, 24, 2);
+
+    // Potting soil
+    ctx.fillStyle = '#43281c';
+    ctx.fillRect(6, 16, 20, 3);
+
+    // Tropical monstera & palm foliage
+    ctx.fillStyle = '#1b4332';
+    ctx.fillRect(8, 6, 16, 12);
+    ctx.fillStyle = '#2d6a4f';
+    ctx.fillRect(6, 4, 12, 10);
+    ctx.fillRect(14, 3, 12, 11);
+    ctx.fillStyle = '#40916c';
+    ctx.fillRect(10, 2, 12, 8);
+    ctx.fillStyle = '#74c69d';
+    ctx.fillRect(12, 4, 4, 3);
+    ctx.fillRect(18, 6, 4, 3);
+  });
+
+  // 17. Sleek Indoor Mall Bench (48x24)
+  addTexture('pm_mall_bench', 48, 24, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(4, 18, 40, 4);
+
+    // Brushed steel legs
+    ctx.fillStyle = '#6c757d';
+    ctx.fillRect(8, 12, 4, 8);
+    ctx.fillRect(36, 12, 4, 8);
+
+    // Polished light oak wooden slats
+    ctx.fillStyle = '#ddb892';
+    ctx.fillRect(4, 6, 40, 8);
+    ctx.fillStyle = '#b08968';
+    ctx.fillRect(4, 9, 40, 1);
+    ctx.fillRect(4, 12, 40, 1);
+
+    // Aluminum end caps
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(4, 6, 2, 8);
+    ctx.fillRect(42, 6, 2, 8);
+  });
+
+  // 18. Digital Mall Directory Kiosk (24x36)
+  addTexture('pm_directory', 24, 36, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(2, 32, 20, 4);
+
+    // Black totem body
+    ctx.fillStyle = '#111215';
+    ctx.fillRect(4, 4, 16, 29);
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(5, 5, 14, 27);
+
+    // Illuminated touchscreen display
+    ctx.fillStyle = '#0077b6';
+    ctx.fillRect(6, 7, 12, 18);
+    // Mall map layout grid
+    ctx.fillStyle = '#90e0ef';
+    ctx.fillRect(7, 9, 4, 6);
+    ctx.fillRect(13, 9, 4, 6);
+    ctx.fillRect(7, 17, 10, 6);
+    // "You are here" red pulse dot
+    ctx.fillStyle = '#ef233c';
+    ctx.fillRect(11, 19, 2, 2);
+
+    // Heavy metal base
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(3, 31, 18, 3);
+  });
+
+  // 19. Grand Entrance Glass Sliding Doors (64x40)
+  addTexture('pm_entrance_doors', 64, 40, (ctx) => {
+    // Aluminum frame
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(0, 0, 64, 40);
+
+    // Top illuminated EXIT sign
+    ctx.fillStyle = '#10141a';
+    ctx.fillRect(20, 2, 24, 6);
+    ctx.fillStyle = '#2b9348';
+    ctx.fillRect(24, 4, 16, 2); // green exit indicator
+
+    // Glass panels
+    ctx.fillStyle = 'rgba(168, 218, 220, 0.45)';
+    ctx.fillRect(4, 10, 26, 26);
+    ctx.fillRect(34, 10, 26, 26);
+
+    // Frosted safety visual bands
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fillRect(4, 22, 26, 2);
+    ctx.fillRect(34, 22, 26, 2);
+
+    // Floor rubber welcome runner mat
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(2, 36, 60, 4);
+  });
+}
+
 
 

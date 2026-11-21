@@ -18,6 +18,7 @@ A cozy, 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju P
 - **BPUT Canteen Interior**: Serving counter, chai station, food display, dining hall, and subtle student chatter.
 - **Himalaya Hall of Residence (Boys' Hostel)**: Corridor, Common Room, **Rocky's personal hostel room** (rest at bed to advance time of day, switch outfits at wardrobe, check phone at study desk), and the **permanently sealed connecting door** facing Ganga Hall.
 - **Hanuman Vatika (Chapter 4)**: Respectful, peaceful temple gardens with sandstone walkways, shrine courtyard, Hanuman Puja pavilion, lotus pond, marigold beds, and quiet garden bench.
+- **Plutone Mall (Chapter 5)**: Explorable shopping mall destination featuring grand entrance doors, Plutone Cinemas (ticket counter, concessions, Moana 2 inspired ocean adventure posters, Auditorium 3), vibrant Food Court (Tasty Bites & Fresh Delights counters, dining tables, booths), and central atrium with digital directory totem and planters.
 
 ---
 
@@ -27,9 +28,10 @@ A cozy, 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju P
 - **Chapter 2 — The Midnight Proposal (December 11, 2022 • 12:00 AM)**: Interactive late-night message scene via the original **NightLine** pixel-art messaging UI, unlocking Memory 4.
 - **Chapter 3 — June 5, 2023**: Campus catch-up lead-in and proposal initiated by Anya via **NightLine**, marking **June 5, 2023** as the official beginning of their relationship and unlocking Memory 5.
 - **Chapter 4 — First Date at Hanuman Vatika**: Peaceful exploration of Hanuman Vatika in the context of Hanuman Puja, unlocking Memory 6 (*Date not specified*).
+- **Chapter 5 — Plutone Mall Date (Moana 2 & Food Court)**: Date at Plutone Mall where Rocky and Anya watch Moana 2 at Plutone Cinemas and enjoy something tasty at the food court, unlocking Memory 7 (*Date not specified*).
 - **Campus Walk-Together Mode (`[F]`)**: Unlocked after June 5, 2023 (`relationship_official === true`). Walk together across BPUT Park, CUPGS, and BPUT Canteen with obstacle-aware follow-path AI that strictly respects restricted hostel zones.
 - **Dynamic Atmosphere & Procedural Web Audio Soundscapes**: Morning (birdsong & breeze), Afternoon (golden sunlight & campus air), and Evening (amber dusk, glowing lamp posts & crickets), plus soft phone chimes — all synced with `[N]` mute toggle.
-- **Journal, Scrapbook Timeline & Side-Effect-Free Memory Replay (`[J]`)**: Track quests, replay any of the 6 memories without mutating progress, view the Relationship Timeline (clearly distinguishing confirmed dates from undated memories), and optionally attach your own real couple photos locally.
+- **Journal, Scrapbook Timeline & Side-Effect-Free Memory Replay (`[J]`)**: Track quests across Chapters 1–5, replay any of the 7 memories without mutating progress, view the Relationship Timeline (clearly distinguishing confirmed dates from undated memories), and optionally attach your own real couple photos locally.
 - **Safe Continue / New Journey, Cross-Device Backup & Offline PWA**: Title screen protects existing saves with explicit confirmation before resetting; Journal supports exporting/importing complete JSON backups including scrapbook photos; installable on phones and laptops with offline support after first load.
 
 ---

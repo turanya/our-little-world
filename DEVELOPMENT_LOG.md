@@ -4,6 +4,69 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
+## Milestone 15 — Plutone Mall Date: Moana 2 & Food Court
+
+### 1. Milestone Overview
+- Added an explorable pixel-art destination: **Plutone Mall** (`PlutoneMallScene.js`, `PlutoneMallMap.js`), a cozy shopping mall containing:
+  - Grand entrance with glowing signage reading "PLUTONE MALL" and automatic sliding glass doors.
+  - Movie theatre (Plutone Cinemas) featuring marquee lighting, ticket box office, concessions counter, original non-copyrighted ocean-adventure movie poster inspired by *Moana 2*, general adventure movie poster, and Auditorium 3 double doors.
+  - Bustling food court featuring food counters ("Tasty Bites" and "Fresh Delights"), multiple dining tables, cozy upholstered booths, and tray counters.
+  - Central atrium with indoor tropical planters, digital touch directory kiosk, modern benches, and glass balustrades.
+- Implemented **Chapter 5 — Plutone Mall Date: Moana 2 & Food Court** (`src/data/storyChapter5.js`):
+  - Grounded authentic real date memory: Rocky and Anya went on a date to Plutone Mall, watched *Moana 2* together at the cinema, and enjoyed something tasty at the food court.
+  - Date strictly marked as **unspecified** (`isDated: false`, `dateLabel: 'Date not specified'`). No invented calendar dates, romantic melodrama, or fabricated food items.
+  - Added Quest `q_ch5_plutone_mall` with 3 sequential objectives (travel together, watch Moana 2 at box office, enjoy food court meal) and Memory 7 (`mem_7_plutone_mall`).
+  - Added side-effect-free read-only memory replay in `src/data/memoryReplay.js` and timeline entry `tl_plutone_mall`.
+  - Added `slot_plutone_mall` (`Plutone Mall — Cinema & Food Court`) to `ScrapbookStorage.js`.
+  - Added travel options to Plutone Mall from BPUT Main Gate (`bputCampusData.js`) and from Anya's campus dialogue choices (`Anya.js`) when Chapter 4 is completed.
+
+### 2. Exact Files Modified & Created
+1. `src/data/storyChapter5.js` *(Created)*:
+   - Exported `CHAPTER_5_META`, `CHAPTER_5_MEMORIES` (Memory 7), `CHAPTER_5_QUESTS` (`q_ch5_plutone_mall`), `ensureChapter5Unlocked`, `buildPlutoneMallCinemaDialogue`, `buildPlutoneMallFoodCourtDialogue`, and `buildPlutoneMallReflectionDialogue`.
+2. `src/data/storyChapter4.js` *(Modified)*:
+   - Updated Memory 6 unlock handler to seamlessly call `ensureChapter5Unlocked(storyManager)`.
+3. `src/data/memoryReplay.js` *(Modified)*:
+   - Appended Memory 7 (`mem_7_plutone_mall`) to `ALL_STORY_MEMORIES` (total 7 memories).
+   - Appended `tl_plutone_mall` (undated) to `RELATIONSHIP_TIMELINE_ENTRIES`.
+   - Wired Memory 7 read-only replay pages via `buildPlutoneMallReflectionDialogue`.
+4. `src/game/systems/ScrapbookStorage.js` *(Modified)*:
+   - Registered `slot_plutone_mall` in `SCRAPBOOK_PHOTO_SLOTS`.
+5. `src/components/JournalModal.jsx` *(Modified)*:
+   - Added `CHAPTER_5_MEMORY_ITEMS`.
+   - Synced unlocks with `ensureChapter5Unlocked(storyManager)`.
+   - Added `CHAPTER 5 — PLUTONE MALL` memory card section.
+   - Updated empty quests text to reflect Chapters 1–5 completion.
+6. `src/game/assets/assetGenerator.js` *(Modified)*:
+   - Added `generatePlutoneMallAssets(scene)` with 19 original procedural pixel-art mall textures: `pm_floor_tile`, `pm_floor_pattern`, `pm_wall_mall`, `pm_glass_railing`, `pm_mall_sign`, `pm_cinema_marquee`, `pm_poster_ocean`, `pm_poster_adventure`, `pm_cinema_doors`, `pm_box_office`, `pm_concession_stand`, `pm_food_counter_1`, `pm_food_counter_2`, `pm_food_table`, `pm_food_booth`, `pm_mall_planter`, `pm_mall_bench`, `pm_directory`, `pm_entrance_doors`.
+7. `src/game/assets/preloadManifest.js` *(Modified)*:
+   - Added `plutone_mall` procedural generation task to `PRELOAD_TASKS`.
+8. `src/game/world/PlutoneMallMap.js` *(Created)*:
+   - Designed 32x24 map (1024x768 px) layout, obstacles, layers, interactables (`pm_exit_doors`, `pm_cinema_box_office`, `pm_cinema_doors`, `pm_poster_ocean`, `pm_poster_adventure`, `pm_concessions`, `pm_food_counter_1`, `pm_food_counter_2`, `pm_dining_table_main`, `pm_directory`), `getLocationLabel`, and `getNearbyInteractable`.
+9. `src/game/scenes/PlutoneMallScene.js` *(Created)*:
+   - Created full Phaser scene with Player, Anya NPC + `FollowPathAI`, `InteractionSystem`, `HUDSystem`, `AtmosphereSystem` (`mode: 'indoor'`), `CameraZoomSystem`, and entry/exit transitions.
+10. `src/game/entities/Anya.js` *(Modified)*:
+    - Added `sceneContext === 'plutone_mall'` dialogue and post-Chapter 4 campus dialogue choice to travel to Plutone Mall.
+11. `src/game/world/bputCampusData.js` *(Modified)*:
+    - Added travel choice to Plutone Mall from BPUT Main Gate dialogue.
+12. `src/game/config/gameConfig.js` & `src/App.jsx` *(Modified)*:
+    - Registered `PlutoneMallScene` in game configuration and `scenesToStop`.
+13. `public/sw.js` *(Modified)*:
+    - Bumped `CACHE_VERSION` to `v19`.
+14. `tests/e2e/game.spec.js` *(Modified)*:
+    - Updated Tests 3, 4, 5 for 7 memories compatibility and added **Test 6: Milestone 15 — Plutone Mall exploration, Moana 2 cinema, food court & Memory 7 date unlock**.
+
+### 3. Verification & Test Results
+- **Production Build (`npm run build`)**: **Passed (Exit code 0)** — 75 modules transformed, built in 9.16s.
+- **Automated Playwright Suite (`npx playwright test`)**: **Passed (12/12 passed in 1.4m)**:
+  - 1. PWA resources, manifest, icons, service worker & zero console errors (Desktop + Mobile)
+  - 2. Initial loading, Main Menu -> New Journey, Rocky movement, CUPGS transition & Journal (Desktop + Mobile)
+  - 3. All 7 Memories Replay, Scrapbook Timeline & Backup Export/Import (Desktop + Mobile)
+  - 4. Narrow Portrait Mobile (390x844) Journal 2x2 Tabs & Phone Modal Layout (Desktop + Mobile)
+  - 5. Phone chat zoom lifecycle & background camera state preservation (Desktop + Mobile)
+  - 6. Milestone 15 — Plutone Mall exploration, Moana 2 cinema, food court & Memory 7 date unlock (Desktop + Mobile)
+
+---
+
 ## Critical Bug Fix: Chat Pinch/Zoom Background Scaling Isolation & Camera State Persistence
 
 ### 1. Root Cause Identified

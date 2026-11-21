@@ -16,6 +16,8 @@
  *  - Depiction of Hanuman Vatika and Hanuman Puja remains calm and respectful.
  */
 
+import { ensureChapter5Unlocked } from './storyChapter5.js';
+
 export const CHAPTER_4_META = {
   id: 'chapter_4',
   number: 4,
@@ -160,6 +162,7 @@ export function buildHanumanVatikaReflectionDialogue(story) {
         s.completeQuest(CHAPTER_4_QUESTS.hanumanVatika.id);
         s.setFlag('chapter_4_completed', true);
         s.setFlag('ch4_stage', 'completed');
+        ensureChapter5Unlocked(s);
       },
     },
   ];

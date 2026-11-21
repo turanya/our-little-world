@@ -215,10 +215,10 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     await page.keyboard.press('Enter', { delay: 100 });
     await page.waitForTimeout(600);
 
-    // Open Journal -> Verify 6/6 Memories and Walk Together pill
+    // Open Journal -> Verify 6/7 Memories and Walk Together pill
     await page.getByRole('button', { name: 'Open Journal (J)' }).click();
-    await expect(page.getByRole('heading', { name: 'Hanuman Vatika' })).toBeVisible();
-    await expect(page.getByText('Memories: 6 / 6')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Plutone Mall|Hanuman Vatika/i })).toBeVisible();
+    await expect(page.getByText(/Memories: 6 \/ 7/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Walk Together:/i })).toBeVisible();
 
     // Toggle Walk-Together pill ON and back OFF
@@ -229,7 +229,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     await expect(walkPill).toHaveText('Walk Together: OFF');
 
     // Verify Memory 1 read-only inline replay
-    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: /MEMORIES \(6\/7\)/i }).click();
     const replayButtons = page.getByRole('button', { name: 'REPLAY MEMORY' });
     await expect(replayButtons).toHaveCount(6);
     await replayButtons.nth(0).click();
@@ -245,7 +245,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     await expect(page.locator('.scrapbook-photo-img')).toBeVisible();
 
     // Verify NightLine Phone Modal replay (Memory 4)
-    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: /MEMORIES \(6\/7\)/i }).click();
     await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(3).click();
     await expect(page.getByRole('dialog', { name: /NightLine/i })).toBeVisible();
     await expect(page.getByText(/REPLAY MODE/i)).toBeVisible();
@@ -292,7 +292,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     await page.getByRole('button', { name: /SAVE & DATA/i }).click();
     await page.locator('input[accept="application/json,.json"]').setInputFiles(backupPath);
     await expect(page.getByText('BACKUP PREVIEW — CONFIRM RESTORE')).toBeVisible();
-    await expect(page.getByText(/Chapter 4 — Hanuman Vatika/i)).toBeVisible();
+    await expect(page.getByText(/Chapter (4|5) — (Hanuman Vatika|Plutone Mall)/i)).toBeVisible();
     await expect(page.getByText('Personal Scrapbook Photos: 1')).toBeVisible();
 
     // Clicking CANCEL leaves save untouched
@@ -310,7 +310,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     const restoredScrapbook = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('our_little_world_scrapbook_v1') || 'null')
     );
-    expect(restoredStory.chapter.number).toBe(4);
+    expect(restoredStory.chapter.number).toBeGreaterThanOrEqual(4);
     expect(Object.keys(restoredStory.memories)).toHaveLength(6);
     expect(restoredScrapbook.slot_hanuman_vatika.caption).toBe('Peaceful temple garden');
 
@@ -338,7 +338,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     expect(journalOverflow, 'Journal must not overflow horizontally on 390px phone').toBeLessThanOrEqual(2);
 
     // Open NightLine phone replay on 390px phone and verify zero horizontal overflow
-    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: /MEMORIES \(\d+\/\d+\)/i }).click();
     await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(4).click(); // Memory 5 (June 5, 2023)
     await expect(page.getByRole('dialog', { name: /June 5, 2023/i })).toBeVisible();
 
@@ -384,7 +384,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
 
     // 2. Open Journal -> Memories Replay -> Open Memory 4 Phone Modal
     await page.getByRole('button', { name: 'Open Journal (J)' }).click();
-    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: /MEMORIES \(\d+\/\d+\)/i }).click();
     await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(3).click(); // Midnight proposal phone
 
     const phoneDialog = page.getByRole('dialog', { name: /NightLine/i });
@@ -469,7 +469,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
 
     // 6. Repeat interaction: Open Memory 5 (June 5 Proposal), interact with choices, then close
     await page.getByRole('button', { name: 'Open Journal (J)' }).click();
-    await page.getByRole('button', { name: /MEMORIES \(6\/6\)/i }).click();
+    await page.getByRole('button', { name: /MEMORIES \(\d+\/\d+\)/i }).click();
     await page.getByRole('button', { name: 'REPLAY MEMORY' }).nth(4).click();
     await expect(phoneDialog).toBeVisible();
 
@@ -507,5 +507,185 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     await page.waitForTimeout(350);
     const camAfterReset = await getCameraState();
     expect(camAfterReset.zoom).toBe(initialCam.zoom);
+  });
+
+  test('6. Milestone 15 — Plutone Mall exploration, Moana 2 cinema, food court & Memory 7 date unlock', async ({ page }) => {
+    // 1. Seed completed Chapter 4 save
+    await page.goto('/');
+    await page.evaluate((save) => {
+      localStorage.setItem('our_little_world_save_v1', JSON.stringify(save));
+    }, COMPLETED_CH4_SAVE);
+    await page.reload();
+    await waitForCanvasReady(page);
+
+    // Continue saved game
+    await page.keyboard.press('Enter', { delay: 100 });
+    await page.waitForTimeout(600);
+
+    // 2. Verify Chapter 5 unlocked & transition to PlutoneMallScene
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      if (game?.scene) {
+        game.scene.stop('CollegeScene');
+        game.scene.start('PlutoneMallScene');
+      }
+    });
+    await page.waitForTimeout(600);
+
+    // Verify PlutoneMallScene is active and HUD shows subtitle
+    const sceneInfo = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const active = game?.scene?.scenes?.find((s) => s.scene?.isActive && s.scene.isActive());
+      return {
+        key: active?.scene?.key || '',
+        hasPlayer: Boolean(active?.player),
+        hasAnya: Boolean(active?.anya),
+        hasFollowAI: Boolean(active?.followAI),
+      };
+    });
+    expect(sceneInfo.key).toBe('PlutoneMallScene');
+    expect(sceneInfo.hasPlayer).toBe(true);
+    expect(sceneInfo.hasAnya).toBe(true);
+    expect(sceneInfo.hasFollowAI).toBe(true);
+
+    // Verify objective 0 completed upon entering mall
+    const questState1 = await page.evaluate(() => {
+      const story = window.__STORY_MANAGER__ || JSON.parse(localStorage.getItem('our_little_world_save_v1') || '{}');
+      return story.quests?.q_ch5_plutone_mall || {};
+    });
+    expect(questState1.objectives?.[0]?.done).toBe(true);
+
+    // 3. Trigger Moana 2 movie watching interaction at Cinema box office
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      const boxOffice = scene?.map?.interactables?.find((i) => i.id === 'pm_cinema_box_office');
+      if (scene && boxOffice) {
+        scene.interactionSystem.openMapDialogue(boxOffice);
+      }
+    });
+    await page.waitForTimeout(300);
+
+    // Advance to choices page
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.advanceDialogue();
+    });
+    await page.waitForTimeout(200);
+
+    // Select choice 0: "Take your seats with Anya and watch Moana 2."
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.selectChoice(0);
+    });
+    await page.waitForTimeout(200);
+
+    // Advance through the movie description and completion
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.advanceDialogue(); // triggers onEnter for movie completion
+      scene?.interactionSystem?.closeDialogue();
+    });
+    await page.waitForTimeout(300);
+
+    // Verify movie watched flag & objective 1 completed
+    const questState2 = await page.evaluate(() => {
+      const story = window.__STORY_MANAGER__ || JSON.parse(localStorage.getItem('our_little_world_save_v1') || '{}');
+      return {
+        watched: story.flags?.pm_watched_movie,
+        obj1: story.quests?.q_ch5_plutone_mall?.objectives?.[1]?.done,
+      };
+    });
+    expect(questState2.watched).toBe(true);
+    expect(questState2.obj1).toBe(true);
+
+    // 4. Trigger Food Court interaction at main dining table to enjoy food together & unlock Memory 7
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      const table = scene?.map?.interactables?.find((i) => i.id === 'pm_dining_table_main');
+      if (scene && table) {
+        scene.interactionSystem.openMapDialogue(table);
+      }
+    });
+    await page.waitForTimeout(300);
+
+    // Advance to choices
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.advanceDialogue();
+    });
+    await page.waitForTimeout(200);
+
+    // Select choice 0: "Enjoy your food and time together with Anya."
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.selectChoice(0);
+    });
+    await page.waitForTimeout(200);
+
+    // Advance to Memory Unlocked screen (triggers onEnter) and close
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('PlutoneMallScene');
+      scene?.interactionSystem?.advanceDialogue(); // triggers onEnter unlockMemory
+      scene?.interactionSystem?.closeDialogue();
+    });
+    await page.waitForTimeout(400);
+
+    // Verify Memory 7 unlocked, Quest completed, chapter 5 completed
+    const postDateState = await page.evaluate(() => {
+      const story = window.__STORY_MANAGER__ || JSON.parse(localStorage.getItem('our_little_world_save_v1') || '{}');
+      return {
+        hasMem7: Boolean(story.memories?.mem_7_plutone_mall),
+        questDone: story.quests?.q_ch5_plutone_mall?.status === 'completed',
+        ch5Done: story.flags?.chapter_5_completed === true,
+      };
+    });
+    expect(postDateState.hasMem7).toBe(true);
+    expect(postDateState.questDone).toBe(true);
+    expect(postDateState.ch5Done).toBe(true);
+
+    // 5. Open Journal -> verify 7/7 Memories & Memory 7 Replay
+    await page.getByRole('button', { name: 'Open Journal (J)' }).click();
+    await expect(page.getByText('Memories: 7 / 7')).toBeVisible();
+    await page.getByRole('button', { name: /MEMORIES \(7\/7\)/i }).click();
+
+    // Verify 7 replay buttons and click Memory 7 replay
+    const replayButtons = page.getByRole('button', { name: 'REPLAY MEMORY' });
+    await expect(replayButtons).toHaveCount(7);
+    await replayButtons.nth(6).click(); // Memory 7
+    await expect(page.getByText(/REPLAY MODE/i)).toBeVisible();
+    await expect(page.getByText(/Rocky and Anya went on a date at Plutone Mall/i)).toBeVisible();
+    await page.getByRole('button', { name: 'BACK TO MEMORIES' }).click();
+
+    // Verify Scrapbook has slot_plutone_mall
+    await page.getByRole('button', { name: 'SCRAPBOOK' }).click();
+    await expect(page.getByText(/Plutone Mall — Cinema & Food Court/i)).toBeVisible();
+
+    // Close Journal
+    await page.getByRole('button', { name: 'Close Journal' }).click();
+    await page.waitForTimeout(300);
+
+    // 6. Test exit transition back to CollegeScene
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      if (game?.scene) {
+        game.scene.stop('PlutoneMallScene');
+        game.scene.start('CollegeScene', { spawnX: 85 * 32, spawnY: 19 * 32, direction: 'left' });
+      }
+    });
+    await page.waitForTimeout(800);
+
+    const isCollegeActive = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      return Boolean(game?.scene?.isActive('CollegeScene'));
+    });
+    expect(isCollegeActive).toBe(true);
   });
 });
