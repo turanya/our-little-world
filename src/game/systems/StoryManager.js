@@ -130,6 +130,26 @@ export class StoryManager {
   }
 
   // =========================================================================
+  // Magical Firefly Guidance Toggle
+  // =========================================================================
+
+  isFireflyGuidanceEnabled() {
+    // Defaults to true (opt-out) unless explicitly disabled
+    return this.getFlag('firefly_guidance_disabled') !== true;
+  }
+
+  setFireflyGuidanceEnabled(enabled) {
+    const disabled = !Boolean(enabled);
+    this.setFlag('firefly_guidance_disabled', disabled);
+    this.emitChange('firefly_guidance', { enabled: !disabled });
+    return !disabled;
+  }
+
+  toggleFireflyGuidance() {
+    return this.setFireflyGuidanceEnabled(!this.isFireflyGuidanceEnabled());
+  }
+
+  // =========================================================================
   // Chapter Progression & In-Game Time
   // =========================================================================
 

@@ -283,6 +283,8 @@ export default class HimalayaInteriorMap {
   }
 
   addObstacle(x, y, width, height) {
+    if (!this.obstacleRects) this.obstacleRects = [];
+    this.obstacleRects.push({ x, y, width, height });
     if (!this.scene?.physics || !this.obstaclesGroup) return;
     const zone = this.scene.add.zone(x + width / 2, y + height / 2, width, height);
     this.scene.physics.add.existing(zone, true);

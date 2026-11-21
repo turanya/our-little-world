@@ -33,9 +33,14 @@ export default class HUDSystem {
 
     this.handleToggleMinimap = this.handleToggleMinimap.bind(this);
     this.handleToggleMute = this.handleToggleMute.bind(this);
+    this.handleToggleGuide = this.handleToggleGuide.bind(this);
+
+    this.fireflyNav = null;
+    this.activeToast = null;
 
     this.createLocationBadge();
     this.createQuestTracker();
+    this.createFireflyWidget();
     this.createControlsHint();
     this.createZoomWidget();
     if (this.showMinimap) {
@@ -45,6 +50,9 @@ export default class HUDSystem {
 
     this.unsubscribeStory = this.story.subscribe((type) => {
       this.refreshQuestTracker();
+      if (type === 'firefly_guidance' || type === 'flag' || type === 'quest' || type === 'reset') {
+        this.refreshFireflyWidget();
+      }
       if (type === 'time' || type === 'reset') {
         this.refreshSubtitle();
       }
@@ -54,6 +62,7 @@ export default class HUDSystem {
     });
     this.refreshSubtitle();
     this.refreshQuestTracker();
+    this.refreshFireflyWidget();
   }
 
   formatPeriodLabel() {
@@ -162,6 +171,150 @@ export default class HUDSystem {
     this.questBg.fillStyle(0x68b77b, 1);
     this.questBg.fillRoundedRect(0, 0, 3, h, { tl: 5, bl: 5, tr: 0, br: 0 });
     this.questContainer.setVisible(true);
+
+    if (this.fireflyWidgetContainer) {
+      this.fireflyWidgetContainer.setPosition(14, 53 + h + 4);
+    }
+  }
+
+  /**
+   * Interactive Firefly Guidance Toggle Pill: [ ✨ Guide: ON / OFF ]
+   * Allows 1-click/tap toggling of magical firefly quest navigation on desktop & mobile.
+   */
+  createFireflyWidget() {
+    this.fireflyWidgetContainer = this.scene.add.container(14, 78).setScrollFactor(0);
+    this.fireflyWidgetBg = this.scene.add.graphics();
+    this.fireflyWidgetText = this.scene.add.text(8, 3, '✨ Guide: ON', {
+      fontFamily: '"Courier New", Courier, monospace',
+      fontSize: '8px',
+      color: '#ffe082',
+      fontStyle: 'bold',
+    });
+
+    const hit = this.scene.add
+      .zone(38, 9, 82, 20)
+      .setInteractive({ useHandCursor: true });
+
+    hit.on('pointerover', () => {
+      this.fireflyWidgetText.setColor('#ffffff');
+    });
+    hit.on('pointerout', () => {
+      const enabled = this.story?.isFireflyGuidanceEnabled ? this.story.isFireflyGuidanceEnabled() : true;
+      this.fireflyWidgetText.setColor(enabled ? '#ffe082' : '#8e86a0');
+    });
+    hit.on('pointerdown', (pointer, localX, localY, event) => {
+      if (event && event.stopPropagation) event.stopPropagation();
+      this.handleToggleGuide();
+    });
+
+    this.fireflyWidgetContainer.add([this.fireflyWidgetBg, this.fireflyWidgetText, hit]);
+    this.hudContainer.add(this.fireflyWidgetContainer);
+  }
+
+  refreshFireflyWidget() {
+    if (!this.fireflyWidgetContainer || !this.fireflyWidgetBg || !this.fireflyWidgetText) return;
+    const enabled = this.story?.isFireflyGuidanceEnabled ? this.story.isFireflyGuidanceEnabled() : true;
+    const activeQuests = this.story?.getActiveQuests ? this.story.getActiveQuests() : [];
+
+    if (activeQuests.length === 0) {
+      this.fireflyWidgetContainer.setVisible(false);
+      return;
+    }
+
+    this.fireflyWidgetText.setText(enabled ? '✨ Guide: ON' : '✨ Guide: OFF');
+    this.fireflyWidgetText.setColor(enabled ? '#ffe082' : '#8e86a0');
+
+    const w = this.fireflyWidgetText.width + 16;
+    const h = 18;
+
+    this.fireflyWidgetBg.clear();
+    this.fireflyWidgetBg.fillStyle(0x1a162b, enabled ? 0.92 : 0.72);
+    this.fireflyWidgetBg.fillRoundedRect(0, 0, w, h, 4);
+
+    this.fireflyWidgetBg.lineStyle(1.2, enabled ? 0xf2c14e : 0x4a4266, enabled ? 0.95 : 0.7);
+    this.fireflyWidgetBg.strokeRoundedRect(0, 0, w, h, 4);
+
+    this.fireflyWidgetContainer.setVisible(true);
+  }
+
+  setFireflySystem(fireflyNav) {
+    this.fireflyNav = fireflyNav;
+    this.refreshFireflyWidget();
+  }
+
+  handleToggleGuide() {
+    if (this.story?.isModalOpen && this.story.isModalOpen()) return;
+    if (this.fireflyNav && typeof this.fireflyNav.toggleGuidance === 'function') {
+      this.fireflyNav.toggleGuidance();
+    } else if (this.story?.toggleFireflyGuidance) {
+      this.story.toggleFireflyGuidance();
+      audioSystem.playFireflyChime();
+    }
+    this.refreshFireflyWidget();
+  }
+
+  /**
+   * Displays a subtle, elegant floating toast notification across the screen.
+   */
+  showToast(message, duration = 4500) {
+    if (this.activeToast) {
+      this.activeToast.destroy();
+      this.activeToast = null;
+    }
+
+    const toast = this.scene.add.container(320, 68).setScrollFactor(0).setDepth(9999);
+    const bg = this.scene.add.graphics();
+    const text = this.scene.add.text(0, 0, message, {
+      fontFamily: '"Courier New", Courier, monospace',
+      fontSize: '9px',
+      color: '#fff4cc',
+      fontStyle: 'bold',
+      align: 'center',
+      wordWrap: { width: 380 },
+    }).setOrigin(0.5);
+
+    const w = Math.max(260, text.width + 24);
+    const h = Math.max(26, text.height + 12);
+
+    bg.fillStyle(0x0c0a14, 0.55);
+    bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 2, w, h, 6);
+    bg.fillStyle(0x1a162b, 0.95);
+    bg.fillRoundedRect(-w / 2, -h / 2, w, h, 6);
+    bg.lineStyle(1.5, 0xe59866, 0.95);
+    bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 6);
+    bg.fillStyle(0xf2c14e, 1);
+    bg.fillRoundedRect(-w / 2, -h / 2, 4, h, { tl: 6, bl: 6, tr: 0, br: 0 });
+
+    toast.add([bg, text]);
+    this.hudContainer.add(toast);
+    this.activeToast = toast;
+
+    toast.setAlpha(0);
+    this.scene.tweens.add({
+      targets: toast,
+      alpha: 1,
+      y: 74,
+      duration: 260,
+      ease: 'Power2',
+    });
+
+    this.scene.time.delayedCall(duration, () => {
+      if (this.activeToast === toast) {
+        this.scene.tweens.add({
+          targets: toast,
+          alpha: 0,
+          y: 64,
+          duration: 350,
+          ease: 'Power2',
+          onComplete: () => {
+            if (this.activeToast === toast) {
+              this.activeToast.destroy();
+              this.activeToast = null;
+            }
+          },
+        });
+      }
+    });
   }
 
   createControlsHint() {
@@ -184,9 +337,10 @@ export default class HUDSystem {
     const walkTag = this.story?.isWalkTogetherActive && this.story.isWalkTogetherActive()
       ? ' | [F] End Walk'
       : '';
+    const guideTag = '[G] Guide | ';
     const label = this.showMinimap
-      ? `[WASD] Move | [E] Act | [J] Journal | [M] Map | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`
-      : `[WASD] Move | [E] Act | [J] Journal | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`;
+      ? `${guideTag}[WASD] Move | [E] Act | [J] Journal | [M] Map | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`
+      : `${guideTag}[WASD] Move | [E] Act | [J] Journal | [Z/Scroll] Zoom | ${sfxLabel}${walkTag}`;
 
     this.hintText.setText(label);
     const w = Math.max(220, this.hintText.width + 16);
@@ -388,6 +542,7 @@ export default class HUDSystem {
       kb.on('keydown-M', this.handleToggleMinimap);
     }
     kb.on('keydown-N', this.handleToggleMute);
+    kb.on('keydown-G', this.handleToggleGuide);
   }
 
   handleToggleMinimap() {
@@ -480,6 +635,7 @@ export default class HUDSystem {
     if (kb) {
       kb.off('keydown-M', this.handleToggleMinimap);
       kb.off('keydown-N', this.handleToggleMute);
+      kb.off('keydown-G', this.handleToggleGuide);
     }
     if (this.hudContainer) {
       this.hudContainer.destroy();

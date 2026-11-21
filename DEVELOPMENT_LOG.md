@@ -1589,3 +1589,74 @@ npm run preview
 - Git Status: Pushed to `https://github.com/turanya/our-little-world.git` (branch `main`, commit `8125d04`).
 - Hosting Options: GitHub Pages (`.github/workflows/deploy-pages.yml`), Netlify Drop (`dist/`), or Vercel.
 ```
+
+---
+
+## Milestone 16: Magical Firefly Quest Navigation System ✨ (Completed)
+
+### 1. Overview & Core Concept
+Implemented an enchanting, living pixel-art **Firefly Navigation System** that guides Rocky towards his active quest destination:
+- **Magical Companions**: Warm golden-yellow glowing bodies (`#ffd54f`, `#ffe082`, `#fff59d`), soft amber radial illumination halos (`#ffb300`), tiny animated fluttering wings (20Hz oscillating vectors), and gentle vertical/horizontal sine-wave bobbing.
+- **Sparkling Particle Trails**: Trailing golden stardust sparks that fade and drift naturally downward behind the cluster.
+- **A* Walkable Grid Pathfinding**: Built `PathfindingSystem.js` with binary min-heap A* navigation on 32px tile grids, strict orthogonal corner protection (diagonal moves require both flanking cells clear), and line-of-sight raycast path smoothing so fireflies glide naturally along roads and around corners without zig-zagging.
+- **Hostel Grounds & Obstacle Respect**: Never guides Rocky through walls, furniture, buildings, or restricted areas (`BPUT_RESTRICTED_FOLLOW_ZONES` strictly guarded).
+- **Inter-Scene Destination Resolver**: Built `QuestDestinationResolver.js` supporting Chapters 1–5. Directs Rocky to doorway transitions (e.g., CUPGS/Canteen/Hostel exit doors) when the objective is outside, to the BPUT Main Gate when traveling between towns/malls, and to the exact in-scene objective (e.g., Classroom A, BPUT Park bench, Cinema box office, Food Court).
+- **Living Companion Behaviors**:
+  - **Leading**: Cluster floats ~75px ahead of Rocky along the calculated path.
+  - **Patience & Waiting**: If Rocky stops, fireflies settle ~50px ahead along the path in a peaceful hovering bob. If Rocky lags behind (> 140px), they hold position and pulse gently.
+  - **Guiding Back**: If Rocky wanders off-path (> 115px), the scout firefly sweeps back toward Rocky to guide him, while the route smoothly recalculates.
+  - **Celebratory Arrival**: When Rocky reaches within 42px of the target, fireflies perform an enchanting celebratory spiral with a golden spark burst before gracefully dissolving upward.
+- **Player Controls & Optional Toggle**:
+  - Desktop: Keyboard shortcut `[G]` toggles guidance ON/OFF instantly.
+  - Mobile & Laptop: Interactive pixel-art toggle pill `[✨ Guide: ON / OFF]` in the HUD right below the active quest objective.
+  - Persistence: Guidance preference is saved in localStorage (`firefly_guidance_disabled`) and preserved across portable JSON backups.
+  - Fully optional: Rocky retains 100% full movement control; fireflies never force or hijack player movement.
+- **Story & Audio Polish**:
+  - First-time discovery moment displays a gentle, whimsical toast banner and plays a procedural harmonic chime via Web Audio API (`audioSystem.playFireflyChime()`, E6 -> G#6 -> B6 chords), respecting the `[N]` mute toggle. Zero fabricated relationship lore.
+- **PWA Cache**: Bumped Service Worker to `v21` in `public/sw.js`.
+
+---
+
+### Modified & Created Files
+
+| File | Status | Description |
+| :--- | :--- | :--- |
+| `src/game/systems/PathfindingSystem.js` | **Created** | High-performance A* pathfinder with binary min-heap, diagonal corner guard, obstacle/hostel avoidance, and line-of-sight raycast smoothing. |
+| `src/game/systems/QuestDestinationResolver.js` | **Created** | Centralized quest destination resolver routing Chapters 1–5 across campus, doorways, Main Gate, and interior objectives. |
+| `src/game/systems/FireflyNavigationSystem.js` | **Created** | Core entity & rendering system: golden-yellow fireflies, wings, amber halos, spark trails, leading/waiting/off-path/arrival behaviors, depth 150. |
+| `src/game/systems/HUDSystem.js` | **Modified** | Added interactive `[✨ Guide: ON/OFF]` toggle widget, `showToast()` banner, `[G]` hotkey handler, and controls hint integration. |
+| `src/game/systems/AudioSystem.js` | **Modified** | Added `playFireflyChime()` procedural Web Audio harmonic bell chord. |
+| `src/game/systems/StoryManager.js` | **Modified** | Added `isFireflyGuidanceEnabled()`, `setFireflyGuidanceEnabled()`, `toggleFireflyGuidance()`, and `firefly_guidance` event dispatch. |
+| `src/game/world/HimalayaInteriorMap.js` | **Modified** | Added `this.obstacleRects` tracking in `addObstacle()` for consistent indoor pathfinding. |
+| `src/game/scenes/CollegeScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `src/game/scenes/CupgsInteriorScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `src/game/scenes/CanteenInteriorScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `src/game/scenes/HimalayaInteriorScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `src/game/scenes/HanumanVatikaScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `src/game/scenes/PlutoneMallScene.js` | **Modified** | Integrated `FireflyNavigationSystem` with lifecycle management. |
+| `public/sw.js` | **Modified** | Bumped PWA Service Worker cache version to `v21`. |
+| `tests/firefly.test.mjs` | **Created** | Comprehensive 12-test unit test suite covering pathfinding, obstacles, hostel avoidance, smoothing, destinations, toggle, off-path re-route, and backup compatibility. |
+| `tests/e2e/game.spec.js` | **Modified** | Added Test 7 for Milestone 16 verifying live firefly guidance, [G] hotkey, HUD button, patience, and storage persistence. |
+| `README.md` | **Updated** | Documented Milestone 16 features and controls. |
+| `DEVELOPMENT_LOG.md` | **Updated** | Documented complete architecture, test commands, results, and limitations. |
+
+---
+
+### Test Results & Verification
+
+1. **Milestone 16 Automated Unit Test Suite (`node tests/firefly.test.mjs`)**:
+   - **Result**: **12/12 tests PASSED** with exit code 0.
+   - Test 1: Unobstructed pathfinding & raycast smoothing.
+   - Test 2: Solid obstacle & wall collision avoidance (no cutting corners).
+   - Test 3: Restricted hostel grounds protection (`BPUT_RESTRICTED_FOLLOW_ZONES`).
+   - Test 4: Nearest walkable point spiral fallback for blocked destinations.
+   - Test 5: Chapter 1 quest destination resolution & doorway transitions.
+   - Test 6: Chapters 2–5 quest destinations & inter-scene Main Gate transitions.
+   - Test 7: Firefly guidance persistence & toggle events.
+   - Test 8: Off-path detection (> 110px) and real-time route re-planning.
+   - Test 9: Firefly cluster waiting & patience math when Rocky lags behind.
+   - Test 10: Destination arrival celebration threshold (< 42px).
+   - Test 11: Inactive or non-travel quests spawning zero fireflies.
+   - Test 12: Full save/backup compatibility (7 memories + fireflies preserved across export/import).
+2. **Production Build (`npm run build`)**:
+   - **Result**: Passed with **Exit code 0** (78 modules transformed in 8.80s, zero syntax or bundling errors).

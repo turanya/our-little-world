@@ -7,6 +7,7 @@ import MobileControls from '../systems/MobileControls.js';
 import InteractionSystem from '../systems/InteractionSystem.js';
 import HUDSystem from '../systems/HUDSystem.js';
 import CameraZoomSystem from '../systems/CameraZoomSystem.js';
+import FireflyNavigationSystem from '../systems/FireflyNavigationSystem.js';
 import AtmosphereSystem from '../systems/AtmosphereSystem.js';
 import FollowPathAI from '../systems/FollowPathAI.js';
 import storyManager from '../systems/StoryManager.js';
@@ -35,6 +36,7 @@ export default class PlutoneMallScene extends Phaser.Scene {
     this.interactionSystem = null;
     this.hudSystem = null;
     this.zoomSystem = null;
+    this.fireflyNav = null;
     this.atmosphereSystem = null;
     this.unsubscribeStory = null;
     this.isTransitioning = false;
@@ -127,6 +129,10 @@ export default class PlutoneMallScene extends Phaser.Scene {
     ]);
     this.hudSystem.setZoomSystem(this.zoomSystem);
 
+    // Magical Firefly Quest Navigation System
+    this.fireflyNav = new FireflyNavigationSystem(this, this.player, this.map);
+    this.hudSystem.setFireflySystem(this.fireflyNav);
+
     this.unsubscribeStory = storyManager.subscribe((type) => {
       if ((type === 'journal' || type === 'phone') && this.player) {
         const paused = storyManager.isModalOpen() || this.interactionSystem?.isDialogueOpen;
@@ -173,6 +179,10 @@ export default class PlutoneMallScene extends Phaser.Scene {
 
     if (this.zoomSystem) {
       this.zoomSystem.update(delta);
+    }
+
+    if (this.fireflyNav) {
+      this.fireflyNav.update(time, delta);
     }
 
     if (storyManager.isModalOpen()) {
@@ -237,6 +247,10 @@ export default class PlutoneMallScene extends Phaser.Scene {
     if (this.zoomSystem) {
       this.zoomSystem.destroy();
       this.zoomSystem = null;
+    }
+    if (this.fireflyNav) {
+      this.fireflyNav.destroy();
+      this.fireflyNav = null;
     }
     if (this.atmosphereSystem) {
       this.atmosphereSystem.destroy();

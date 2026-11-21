@@ -411,6 +411,20 @@ export class AudioSystem {
     this.playTone(ctx, 330, 392, now + 0.07, 0.12, 0.04, 'sine');
   }
 
+  /**
+   * Plays a delicate magical chime when fireflies gather or guidance is toggled.
+   */
+  playFireflyChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    // Harmonious shimmering chord: E6 (1318.5 Hz) -> G#6 (1661.2 Hz) -> B6 (1975.5 Hz)
+    this.playTone(ctx, 1318, 1325, now, 0.16, 0.035, 'sine');
+    this.playTone(ctx, 1661, 1670, now + 0.05, 0.20, 0.032, 'sine');
+    this.playTone(ctx, 1975, 1985, now + 0.10, 0.25, 0.028, 'sine');
+  }
+
   playTone(ctx, startFreq, endFreq, startTime, duration, volume, type = 'sine') {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

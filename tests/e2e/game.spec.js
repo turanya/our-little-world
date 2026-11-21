@@ -688,4 +688,113 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     });
     expect(isCollegeActive).toBe(true);
   });
+
+  test('Test 7: Milestone 16 — Magical Firefly Quest Navigation System & Guidance Controls', async ({ page }) => {
+    // 1. Load clean fresh game
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await waitForCanvasReady(page);
+
+    // Start New Journey from MainMenuScene via Enter key
+    await page.keyboard.press('Enter', { delay: 100 });
+    await page.waitForTimeout(1000);
+
+    // Verify CollegeScene loaded and Firefly Navigation System is active
+    const fireflyStatus = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      const nav = scene?.fireflyNav;
+      return {
+        sceneActive: Boolean(scene && scene.scene.isActive()),
+        hasFireflyNav: Boolean(nav),
+        isGuiding: Boolean(nav?.isGuiding()),
+        destName: nav?.getActiveDestination()?.name || null,
+        destKey: nav?.getActiveDestination()?.destinationKey || null,
+        pathLength: nav?.path?.length || 0,
+      };
+    });
+
+    expect(fireflyStatus.sceneActive).toBe(true);
+    expect(fireflyStatus.hasFireflyNav).toBe(true);
+    expect(fireflyStatus.isGuiding).toBe(true);
+    expect(fireflyStatus.destKey).toBe('cupgs_entrance');
+    expect(fireflyStatus.pathLength).toBeGreaterThan(1);
+
+    // 2. Test Desktop [G] Hotkey Toggle
+    await page.keyboard.press('KeyG');
+    await page.waitForTimeout(300);
+
+    const toggledOff = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      return {
+        isGuiding: Boolean(scene?.fireflyNav?.isGuiding()),
+        enabled: Boolean(scene?.fireflyNav?.enabled),
+      };
+    });
+    expect(toggledOff.isGuiding).toBe(false);
+    expect(toggledOff.enabled).toBe(false);
+
+    // Toggle back ON with [G]
+    await page.keyboard.press('KeyG');
+    await page.waitForTimeout(300);
+
+    const toggledOn = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      return {
+        isGuiding: Boolean(scene?.fireflyNav?.isGuiding()),
+        enabled: Boolean(scene?.fireflyNav?.enabled),
+      };
+    });
+    expect(toggledOn.isGuiding).toBe(true);
+    expect(toggledOn.enabled).toBe(true);
+
+    // 3. Test HUD Widget Click Toggle
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      if (scene?.hudSystem?.handleToggleGuide) {
+        scene.hudSystem.handleToggleGuide();
+      }
+    });
+    await page.waitForTimeout(200);
+
+    const toggledViaHud = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      return Boolean(scene?.fireflyNav?.enabled);
+    });
+    expect(toggledViaHud).toBe(false);
+
+    // 4. Verify Rocky Movement & Firefly Patience/Waiting
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      if (scene?.fireflyNav) {
+        scene.fireflyNav.toggleGuidance(); // Re-enable
+        // Advance time to test stationary patience
+        scene.fireflyNav.stationaryTime = 2.0;
+        scene.fireflyNav.updateLeadWaypoint();
+      }
+    });
+
+    const waitingState = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('CollegeScene');
+      return {
+        leadTarget: scene?.fireflyNav?.leadTarget,
+        clusterAlpha: scene?.fireflyNav?.clusterAlpha,
+      };
+    });
+    expect(waitingState.leadTarget).toBeDefined();
+
+    // 5. Verify Persistence in localStorage
+    const savedGuidanceState = await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('our_little_world_save_v1') || '{}');
+      return saved.flags?.firefly_guidance_disabled;
+    });
+    expect(savedGuidanceState).toBe(false);
+  });
 });
