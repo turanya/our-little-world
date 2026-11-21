@@ -234,6 +234,10 @@ export default class InteractionSystem {
         this.hideAllNPCIndicators();
         audioSystem.playDoorTransition();
         this.onTransition(item.transition);
+      } else if (typeof item.onInteract === 'function') {
+        this.promptContainer.setVisible(false);
+        this.hideAllNPCIndicators();
+        item.onInteract(this.story, this.player, this);
       } else {
         this.openMapDialogue(item);
       }

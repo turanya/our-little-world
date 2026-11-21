@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import audioSystem from '../systems/AudioSystem.js';
+import storyManager from '../systems/StoryManager.js';
+import { generateCustomRockySpriteSheet } from '../assets/rockySpriteGenerator.js';
 
 /**
  * Player Entity (Rocky)
@@ -52,6 +54,23 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     // Play initial directional idle animation
     this.play(`${this.animPrefix}-idle-${this.currentDirection}`);
     this.setDepth(this.y);
+
+    // Subscribe to StoryManager outfit changes
+    if (storyManager && typeof storyManager.subscribe === 'function') {
+      this.unsubscribeStory = storyManager.subscribe((type, detail) => {
+        if (type === 'outfit' && detail?.customOutfit) {
+          this.applyCustomOutfit(detail.customOutfit);
+        }
+      });
+    }
+  }
+
+  preDestroy() {
+    if (this.unsubscribeStory) {
+      this.unsubscribeStory();
+      this.unsubscribeStory = null;
+    }
+    super.preDestroy();
   }
 
   /**
@@ -160,8 +179,60 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.animPrefix = outfit === 'formal' ? 'rocky-formal' : 'rocky';
 
     this.setTexture(textureKey);
+    if (this.body) {
+      this.body.setSize(16, 10);
+      this.body.setOffset(8, 22);
+    }
     this.initAnimations(this.scene);
     this.play(`${this.animPrefix}-idle-${this.currentDirection}`, true);
+  }
+
+  /**
+   * Dynamically regenerates Rocky's in-game pixel-art sprite sheet with chosen custom outfit.
+   * @param {object} customOutfit - { top, bottom, footwear, preset }
+   */
+  applyCustomOutfit(customOutfit) {
+    if (!customOutfit || !this.scene) return;
+    this.customOutfit = customOutfit;
+    generateCustomRockySpriteSheet(this.scene, customOutfit, 'rocky');
+
+    const anims = this.scene.anims;
+    const animDefs = [
+      { key: 'rocky-walk-down', frames: [0, 1, 2, 3] },
+      { key: 'rocky-idle-down', frames: [0] },
+      { key: 'rocky-walk-left', frames: [4, 5, 6, 7] },
+      { key: 'rocky-idle-left', frames: [4] },
+      { key: 'rocky-walk-right', frames: [8, 9, 10, 11] },
+      { key: 'rocky-idle-right', frames: [8] },
+      { key: 'rocky-walk-up', frames: [12, 13, 14, 15] },
+      { key: 'rocky-idle-up', frames: [12] },
+    ];
+
+    animDefs.forEach(({ key, frames }) => {
+      if (anims.exists(key)) anims.remove(key);
+      if (frames.length > 1) {
+        anims.create({
+          key,
+          frames: anims.generateFrameNumbers('rocky', { frames }),
+          frameRate: 8,
+          repeat: -1,
+        });
+      } else {
+        anims.create({
+          key,
+          frames: [{ key: 'rocky', frame: frames[0] }],
+          frameRate: 1,
+        });
+      }
+    });
+
+    this.animPrefix = 'rocky';
+    this.setTexture('rocky');
+    if (this.body) {
+      this.body.setSize(16, 10);
+      this.body.setOffset(8, 22);
+    }
+    this.play(`rocky-idle-${this.currentDirection}`, true);
   }
 
   /**

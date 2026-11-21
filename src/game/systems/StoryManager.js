@@ -28,7 +28,13 @@ export function createDefaultStoryState() {
       description: 'After upgrading from ECE to CSE at CUPGS, Rocky starts noticing Anya across the BPUT campus.',
     },
     timePeriod: 'morning',
-    outfit: 'casual', // 'casual' | 'formal'
+    outfit: 'casual', // 'casual' | 'formal' (legacy)
+    customOutfit: {
+      top: 'black_tshirt',
+      bottom: 'black_trackpants',
+      footwear: 'white_sneakers',
+      preset: 'everyday_casual',
+    },
     flags: {},
     quests: {}, // { [questId]: { id, title, description, step, objectives: [{ text, done }], status } }
     memories: {}, // { [memoryId]: { id, title, dateLabel, summary, unlockedAt } }
@@ -52,6 +58,7 @@ export class StoryManager {
     this.state = createDefaultStoryState();
     this.listeners = new Set();
     this.isJournalOpen = false;
+    this.isWardrobeOpen = false;
     this.activePhoneSession = null; // { eventId, replay: boolean } | null
     this.walkingTogether = false;   // Session toggle; unlocked only when relationship_official === true
 
@@ -70,11 +77,11 @@ export class StoryManager {
   }
 
   // =========================================================================
-  // UI Modal Lock State (Journal & Phone Messenger)
+  // UI Modal Lock State (Journal, Phone Messenger & Wardrobe)
   // =========================================================================
 
   isModalOpen() {
-    return Boolean(this.isJournalOpen || this.activePhoneSession);
+    return Boolean(this.isJournalOpen || this.activePhoneSession || this.isWardrobeOpen);
   }
 
   setJournalOpen(isOpen) {
@@ -82,6 +89,13 @@ export class StoryManager {
     if (this.isJournalOpen === next) return;
     this.isJournalOpen = next;
     this.emitChange('journal', { isOpen: next, modalOpen: this.isModalOpen() });
+  }
+
+  setWardrobeOpen(isOpen) {
+    const next = Boolean(isOpen);
+    if (this.isWardrobeOpen === next) return;
+    this.isWardrobeOpen = next;
+    this.emitChange('wardrobe', { isOpen: next, modalOpen: this.isModalOpen() });
   }
 
   openPhoneSession(eventId, { replay = false } = {}) {
@@ -210,7 +224,7 @@ export class StoryManager {
   }
 
   // =========================================================================
-  // Outfit Persistence
+  // Outfit Persistence & Milestone 17 Customization
   // =========================================================================
 
   getOutfit() {
@@ -221,6 +235,80 @@ export class StoryManager {
     const normalized = outfit === 'formal' ? 'formal' : 'casual';
     this.state.outfit = normalized;
     this.setFlag('rocky_outfit', normalized);
+
+    // Sync custom outfit representation
+    if (normalized === 'formal') {
+      this.state.customOutfit = {
+        top: 'oxford_shirt',
+        bottom: 'formal_trousers',
+        footwear: 'formal_shoes',
+        preset: 'formal',
+      };
+    } else {
+      this.state.customOutfit = {
+        top: 'olive_tshirt',
+        bottom: 'black_trackpants',
+        footwear: 'white_sneakers',
+        preset: 'everyday_casual',
+      };
+    }
+
+    this.save();
+    this.emitChange('outfit', {
+      outfit: normalized,
+      customOutfit: { ...this.state.customOutfit },
+    });
+    return normalized;
+  }
+
+  getCustomOutfit() {
+    if (!this.state.customOutfit || typeof this.state.customOutfit !== 'object') {
+      return {
+        top: 'black_tshirt',
+        bottom: 'black_trackpants',
+        footwear: 'white_sneakers',
+        preset: 'everyday_casual',
+      };
+    }
+    return {
+      top: this.state.customOutfit.top || 'black_tshirt',
+      bottom: this.state.customOutfit.bottom || 'black_trackpants',
+      footwear: this.state.customOutfit.footwear || 'white_sneakers',
+      preset: this.state.customOutfit.preset || null,
+    };
+  }
+
+  setCustomOutfit(customOutfit) {
+    if (!customOutfit || typeof customOutfit !== 'object') return null;
+
+    const normalized = {
+      top: String(customOutfit.top || 'black_tshirt'),
+      bottom: String(customOutfit.bottom || 'black_trackpants'),
+      footwear: String(customOutfit.footwear || 'white_sneakers'),
+      preset: customOutfit.preset ? String(customOutfit.preset) : null,
+    };
+
+    this.state.customOutfit = normalized;
+
+    // Maintain backwards compatibility with legacy binary 'casual'/'formal'
+    if (
+      normalized.top === 'oxford_shirt' ||
+      normalized.top === 'white_formal_shirt' ||
+      normalized.preset === 'formal' ||
+      normalized.preset === 'white_formal'
+    ) {
+      this.state.outfit = 'formal';
+      this.setFlag('rocky_outfit', 'formal');
+    } else {
+      this.state.outfit = 'casual';
+      this.setFlag('rocky_outfit', 'casual');
+    }
+
+    this.save();
+    this.emitChange('outfit', {
+      outfit: this.state.outfit,
+      customOutfit: { ...normalized },
+    });
     return normalized;
   }
 
@@ -526,6 +614,25 @@ export class StoryManager {
         ? parsed.timePeriod
         : defaults.timePeriod;
       const outfit = parsed.outfit === 'formal' ? 'formal' : 'casual';
+
+      // Migrate or restore full Milestone 17 custom outfit
+      let customOutfit = defaults.customOutfit;
+      if (isPlainObject(parsed.customOutfit) && typeof parsed.customOutfit.top === 'string') {
+        customOutfit = {
+          top: parsed.customOutfit.top,
+          bottom: parsed.customOutfit.bottom || 'black_trackpants',
+          footwear: parsed.customOutfit.footwear || 'white_sneakers',
+          preset: parsed.customOutfit.preset || null,
+        };
+      } else if (outfit === 'formal') {
+        customOutfit = {
+          top: 'oxford_shirt',
+          bottom: 'formal_trousers',
+          footwear: 'formal_shoes',
+          preset: 'formal',
+        };
+      }
+
       const flags = isPlainObject(parsed.flags) ? { ...parsed.flags } : {};
 
       const quests = {};
@@ -569,6 +676,7 @@ export class StoryManager {
         chapter,
         timePeriod,
         outfit,
+        customOutfit,
         flags,
         quests,
         memories,
@@ -605,6 +713,24 @@ export class StoryManager {
       ? nextState.timePeriod
       : defaults.timePeriod;
     const outfit = nextState.outfit === 'formal' ? 'formal' : 'casual';
+
+    let customOutfit = defaults.customOutfit;
+    if (isPlainObject(nextState.customOutfit) && typeof nextState.customOutfit.top === 'string') {
+      customOutfit = {
+        top: nextState.customOutfit.top,
+        bottom: nextState.customOutfit.bottom || 'black_trackpants',
+        footwear: nextState.customOutfit.footwear || 'white_sneakers',
+        preset: nextState.customOutfit.preset || null,
+      };
+    } else if (outfit === 'formal') {
+      customOutfit = {
+        top: 'oxford_shirt',
+        bottom: 'formal_trousers',
+        footwear: 'formal_shoes',
+        preset: 'formal',
+      };
+    }
+
     const flags = isPlainObject(nextState.flags) ? { ...nextState.flags } : {};
 
     const quests = {};
@@ -648,6 +774,7 @@ export class StoryManager {
       chapter,
       timePeriod,
       outfit,
+      customOutfit,
       flags,
       quests,
       memories,
@@ -655,10 +782,12 @@ export class StoryManager {
     };
     this.walkingTogether = false;
     this.activePhoneSession = null;
+    this.isWardrobeOpen = false;
 
     this.save();
     this.emitChange('chapter');
     this.emitChange('time', { period: this.state.timePeriod });
+    this.emitChange('outfit', { customOutfit: { ...customOutfit }, outfit });
     this.emitChange('restore');
     return true;
   }
@@ -667,6 +796,7 @@ export class StoryManager {
     this.state = createDefaultStoryState();
     this.walkingTogether = false;
     this.activePhoneSession = null;
+    this.isWardrobeOpen = false;
     if (this.storage) {
       try {
         this.storage.removeItem(this.saveKey);
@@ -684,6 +814,18 @@ export class StoryManager {
     return () => this.listeners.delete(fn);
   }
 
+  get quests() {
+    return this.state.quests;
+  }
+
+  get memories() {
+    return this.state.memories;
+  }
+
+  get flags() {
+    return this.state.flags;
+  }
+
   emitChange(type, detail = null) {
     for (const fn of this.listeners) {
       try {
@@ -696,4 +838,7 @@ export class StoryManager {
 }
 
 export const storyManager = new StoryManager();
+if (typeof window !== 'undefined') {
+  window.__STORY_MANAGER__ = storyManager;
+}
 export default storyManager;

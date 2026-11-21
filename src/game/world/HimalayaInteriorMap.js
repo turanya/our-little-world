@@ -31,6 +31,11 @@ export const HIMALAYA_INT_HEIGHT = HIMALAYA_INT_CONFIG.rows * HIMALAYA_INT_CONFI
 export default class HimalayaInteriorMap {
   constructor(scene, returnData = null) {
     this.scene = scene;
+    this.width = HIMALAYA_INT_WIDTH;
+    this.height = HIMALAYA_INT_HEIGHT;
+    this.cols = HIMALAYA_INT_CONFIG.cols;
+    this.rows = HIMALAYA_INT_CONFIG.rows;
+
     this.returnData = returnData || {
       spawnX: 4.2 * 32,
       spawnY: 34.5 * 32,
@@ -314,41 +319,14 @@ export default class HimalayaInteriorMap {
         x: 11.1 * ts,
         y: 3.6 * ts,
         radius: 44,
-        title: "Rocky's Wardrobe",
-        prompt: 'Change Outfit',
+        title: "Rocky's Wardrobe (Almirah)",
+        prompt: 'OPEN WARDROBE',
+        onInteract: (story, player) => {
+          story.setWardrobeOpen(true);
+        },
         getDialogue: (story, player) => {
-          const current = player?.outfit === 'formal' ? 'Formal Shirt & Trousers' : 'Casual T-Shirt & Track Pants';
-          return [
-            {
-              text: `Rocky's hostel almirah. Currently wearing: ${current}. Choose an outfit:`,
-              choices: [
-                {
-                  label: 'Casual Outfit (T-Shirt & Track Pants)',
-                  onSelect: (s) => {
-                    s.setOutfit('casual');
-                    if (player && player.setOutfit) player.setOutfit('casual');
-                  },
-                  next: [
-                    'Rocky changed into his comfortable olive T-shirt and dark track pants.',
-                  ],
-                },
-                {
-                  label: 'Formal Outfit (Oxford Blue Shirt & Trousers)',
-                  onSelect: (s) => {
-                    s.setOutfit('formal');
-                    if (player && player.setOutfit) player.setOutfit('formal');
-                  },
-                  next: [
-                    'Rocky put on his crisp oxford blue formal shirt, tailored trousers, and watch.',
-                  ],
-                },
-                {
-                  label: 'Keep Current Outfit',
-                  next: ['You close the wardrobe door neatly.'],
-                },
-              ],
-            },
-          ];
+          story.setWardrobeOpen(true);
+          return [];
         },
       },
       {

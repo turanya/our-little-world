@@ -12,6 +12,7 @@ import {
 } from '../../data/storyChapter3.js';
 import { CHAPTER_4_MEMORIES } from '../../data/storyChapter4.js';
 import { CHAPTER_5_MEMORIES } from '../../data/storyChapter5.js';
+import { getAnyaOutfitComment } from '../../data/wardrobeData.js';
 
 /**
  * Anya Entity
@@ -117,6 +118,10 @@ export default class Anya extends NPC {
       const walking = story.isWalkTogetherActive();
       const hasMem6 = story.hasMemory(CHAPTER_4_MEMORIES.hanumanVatikaDate.id);
       const hasMem7 = story.hasMemory(CHAPTER_5_MEMORIES.plutoneMallDate.id);
+      const canVisitMall =
+        hasMem6 ||
+        story.hasFlag('chapter_4_completed') ||
+        (story.getChapter ? story.getChapter().number >= 5 : false);
       const greeting = hasMem7
         ? 'Good seeing you, Rocky. Watching Moana 2 at Plutone Mall was wonderful — want to stroll around campus?'
         : hasMem6
@@ -154,7 +159,7 @@ export default class Anya extends NPC {
             returnDirection: 'left',
           },
         },
-        ...(hasMem6
+        ...(canVisitMall
           ? [
               {
                 label: hasMem7
@@ -162,6 +167,9 @@ export default class Anya extends NPC {
                   : 'Head to Plutone Mall together (Date: Moana 2 & Food Court)',
                 transition: {
                   targetScene: 'PlutoneMallScene',
+                  spawnX: 16 * 32,
+                  spawnY: 20.5 * 32,
+                  direction: 'up',
                   returnX: 85 * 32,
                   returnY: 19 * 32,
                   returnDirection: 'left',
@@ -169,6 +177,12 @@ export default class Anya extends NPC {
               },
             ]
           : []),
+        {
+          label: 'Ask Anya what she thinks of your outfit',
+          next: [
+            getAnyaOutfitComment(story.getCustomOutfit ? story.getCustomOutfit() : null),
+          ],
+        },
         {
           label: 'Just saying hi',
           next: ['See you around BPUT campus, Rocky!'],

@@ -523,11 +523,11 @@ console.log('Test 10: Destination Arrival Celebration Threshold...');
 
   // Rocky is far away (150px) -> not arrived
   const distFar = Math.hypot(150 - dest.x, 200 - dest.y);
-  assert.equal(distFar < 42, false, 'Must not trigger arrival when far');
+  assert.equal(distFar < 28, false, 'Must not trigger arrival when far');
 
-  // Rocky arrives within 35px -> arrived!
+  // Rocky arrives within 20px -> arrived!
   const distNear = Math.hypot(280 - dest.x, 200 - dest.y);
-  assert.equal(distNear < 42, true, 'Arrival triggers within 42px threshold');
+  assert.equal(distNear < 28, true, 'Arrival triggers within 28px threshold');
   console.log('  ✓ Celebratory spiral and dissolve triggers precisely at destination');
 }
 

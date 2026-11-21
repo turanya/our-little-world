@@ -4,6 +4,44 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 
 ---
 
+## Milestone 17 — Rocky's Wardrobe & Full Outfit Customization
+
+### 1. Milestone Overview
+- Upgraded the wardrobe in **Rocky's personal hostel bedroom in Himalaya Hall of Residence (Boys' Hostel)** into a complete, interactive RPG clothing customization feature (`WardrobeModal.jsx`, `wardrobeModal.css`, `wardrobeData.js`, `rockySpriteGenerator.js`).
+- **Physical In-Game Wardrobe Location**:
+  - Reused and upgraded the existing wooden almirah object in `HimalayaInteriorMap.js` located at `col 10.5, row 1.9` (interactable at `col 11.1, row 3.6`).
+  - Subtle floating interaction indicator: `[E] OPEN WARDROBE`.
+  - Upgraded pixel-art almirah texture `int_wardrobe` in `assetGenerator.js` with carved crown molding, double door seam, mirror inset, clothing hanger and folded clothes glimpse, brass ring handles, keyhole, and drawer feet.
+  - Kept strictly physical in-world: no wardrobe button on HUD or in Journal.
+- **Complete Clothing Catalog (All 100% Free & Unlocked Immediately)**:
+  - Zero coins, zero purchases, zero locks, zero quest gates.
+  - **Tops (9 items)**: Black T-Shirt, White T-Shirt, Navy Blue T-Shirt, Olive Green T-Shirt (Rocky's default), Oxford Blue Shirt, White Formal Shirt, Black Cozy Hoodie, Grey Heather Hoodie, Maroon Traditional Kurta.
+  - **Bottoms (8 items)**: Black Track Pants (Rocky's default), Grey Track Pants, Navy Track Pants, Classic Blue Jeans, Black Denim Jeans, Beige Chinos, Formal Dark Trousers, Traditional White Pajama.
+  - **Footwear (4 items)**: White Sneakers, Black Low-Tops, Brown Formal Shoes, Traditional Leather Juttis.
+  - **Complete Presets (7 items)**: Everyday Casual (Default), College Casual, Formal (Oxford Blue), White Formal, Cozy Hoodie, Traditional Indian Kurta, Smart Casual.
+- **Dynamic Character Sprite Customization (`rockySpriteGenerator.js`)**:
+  - Dynamically renders Rocky's 16-frame 32x32 sprite sheet (4 directions: Down, Left, Right, Up x 4 walking/idle frames).
+  - Handles distinct clothing silhouettes: short-sleeve tees, full-sleeve button-downs with cuffs and ties/buttons, pullover hoodies with drawstrings and kangaroo pockets, long ethnic kurtas with golden plackets and Nehru collars, track pants with stripes, tailored chinos, denim jeans, and ethnic juttis.
+  - Always strictly preserves Rocky's core physical identity: athletic 5'11" build, Indian brown skin tone (`#9b6238`), straight black hair (`#18181b`), and dark glasses frames (`#121215`) with light blue lenses (`#c2eaf7`).
+- **Live Interactive Wardrobe UI (`WardrobeModal.jsx`)**:
+  - Cozy wooden almirah aesthetic with 4 category tabs (Tops, Bottoms, Footwear, Presets).
+  - Large live character preview canvas showing Rocky wearing the currently selected top, bottom, and shoes.
+  - 4-direction rotation buttons (`↶ Left`, `▼ Front`, `↷ Right`, `▲ Back`).
+  - Clickable item cards with color swatches, category badges, descriptions, and equipped indicators.
+  - `[APPLY OUTFIT]` button to instantly save and update Rocky's in-game sprite.
+  - Desktop `Esc` key support, touch-responsive mobile layout, and game freeze synchronization.
+- **Save Persistence, Migration & Backup Compatibility**:
+  - Saved in `StoryManager` under `customOutfit`.
+  - Automatically migrates existing legacy saves (`outfit: 'formal'` or `outfit: 'casual'`).
+  - Restored cleanly across scene transitions, reloads, and `BackupManager` JSON export/import.
+- **Anya Contextual Reactions (`Anya.js`)**:
+  - Added new dialogue option `"Ask Anya what she thinks of your outfit"` when talking to Anya.
+  - Playful, grounded, context-appropriate responses based on Rocky's equipped top, bottom, and preset.
+- **Automated Verification**:
+  - Created comprehensive Node.js ESM test suite `tests/wardrobe.test.mjs` (9/9 test suites passed).
+
+---
+
 ## Milestone 15 — Plutone Mall Date: Moana 2 & Food Court
 
 ### 1. Milestone Overview

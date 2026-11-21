@@ -5,6 +5,10 @@
  * dependencies, razor-sharp pixel rendering, and full asset availability.
  */
 
+import { generateCustomRockySpriteSheet } from './rockySpriteGenerator.js';
+import { DEFAULT_OUTFIT } from '../../data/wardrobeData.js';
+import storyManager from '../systems/StoryManager.js';
+
 /**
  * Creates an offscreen canvas with pixel-art rendering defaults.
  */
@@ -806,276 +810,10 @@ export function generateEnvironmentAssets(scene) {
  *   3: Up    (frames 12..15)
  */
 export function generateRockySpriteSheet(scene) {
-  const frameW = 32;
-  const frameH = 32;
-  const sheetW = frameW * 4;
-  const sheetH = frameH * 4;
-
-  const { canvas, ctx } = createPixelCanvas(sheetW, sheetH);
-
-  // Palette: Indian brown skin, straight black hair, glasses, olive t-shirt, track pants
-  const C = {
-    skin: '#9b6238',
-    skinShadow: '#7d4822',
-    skinLight: '#b57745',
-    hair: '#18181b',
-    hairLight: '#30323a',
-    hairDark: '#0e0e11',
-    glassesFrame: '#121215',
-    glassesLens: '#c2eaf7',
-    glassesGlint: '#ffffff',
-    eyes: '#24180f',
-    tshirt: '#2f5638',
-    tshirtLight: '#3d6f49',
-    tshirtShadow: '#1e3824',
-    collar: '#213d28',
-    pants: '#23262d',
-    pantsStripe: '#e4e7ed',
-    pantsShadow: '#16171b',
-    shoes: '#f2f4f8',
-    shoesAccent: '#353a45',
-    shoesSole: '#18191d',
-  };
-
-  const drawPixel = (x, y, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, 1, 1);
-  };
-
-  const drawRect = (x, y, w, h, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  };
-
-  const drawFrame = (col, row, dir, step) => {
-    const ox = col * frameW;
-    const oy = row * frameH;
-    const bob = (step === 1 || step === 3) ? 1 : 0; // Walking step bob
-
-    if (dir === 'down') {
-      // --- DOWN FACING ---
-      // Hair Back/Sides
-      drawRect(ox + 10, oy + 1 + bob, 12, 10, C.hair);
-      drawRect(ox + 9, oy + 3 + bob, 14, 7, C.hair);
-
-      // Face base (taller, athletic jawline at oy + 11)
-      drawRect(ox + 11, oy + 3 + bob, 10, 8, C.skin);
-      drawRect(ox + 12, oy + 10 + bob, 8, 2, C.skin);
-
-      // Straight black hair front & bangs (neat modern straight cut)
-      drawRect(ox + 10, oy + 1 + bob, 12, 3, C.hairLight);
-      drawRect(ox + 10, oy + 3 + bob, 2, 4, C.hair);
-      drawRect(ox + 20, oy + 3 + bob, 2, 4, C.hair);
-      drawRect(ox + 12, oy + 3 + bob, 7, 2, C.hairLight);
-
-      // Glasses & Eyes
-      // Left eye/lens
-      drawRect(ox + 11, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawRect(ox + 12, oy + 7 + bob, 2, 1, C.glassesLens);
-      drawPixel(ox + 12, oy + 7 + bob, C.glassesGlint);
-      drawPixel(ox + 13, oy + 7 + bob, C.eyes);
-
-      // Bridge of glasses
-      drawPixel(ox + 15, oy + 6 + bob, C.glassesFrame);
-
-      // Right eye/lens
-      drawRect(ox + 16, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawRect(ox + 17, oy + 7 + bob, 2, 1, C.glassesLens);
-      drawPixel(ox + 17, oy + 7 + bob, C.glassesGlint);
-      drawPixel(ox + 18, oy + 7 + bob, C.eyes);
-
-      // Athletic Neck
-      drawRect(ox + 13, oy + 11 + bob, 6, 2, C.skinShadow);
-
-      // T-shirt Torso (Broad athletic shoulders: 14px wide, ox + 9..22)
-      drawRect(ox + 9, oy + 13 + bob, 14, 7, C.tshirt);
-      drawRect(ox + 13, oy + 13 + bob, 6, 2, C.collar);
-      drawRect(ox + 10, oy + 14 + bob, 12, 1, C.tshirtLight);
-      drawRect(ox + 9, oy + 18 + bob, 14, 2, C.tshirtShadow);
-
-      // Arms (Muscular forearms)
-      const armOffL = step === 1 ? -1 : (step === 3 ? 1 : 0);
-      const armOffR = step === 1 ? 1 : (step === 3 ? -1 : 0);
-      // Left arm (T-shirt sleeve + skin forearm)
-      drawRect(ox + 8, oy + 14 + bob + armOffL, 2, 3, C.tshirt);
-      drawRect(ox + 8, oy + 17 + bob + armOffL, 2, 4, C.skin);
-      // Right arm
-      drawRect(ox + 22, oy + 14 + bob + armOffR, 2, 3, C.tshirt);
-      drawRect(ox + 22, oy + 17 + bob + armOffR, 2, 4, C.skin);
-
-      // Track Pants (Long athletic legs)
-      let legLY = oy + 20;
-      let legRY = oy + 20;
-      if (step === 1) { legLY += 1; legRY -= 1; }
-      else if (step === 3) { legLY -= 1; legRY += 1; }
-
-      // Left leg
-      drawRect(ox + 10, legLY, 5, 8, C.pants);
-      drawPixel(ox + 10, legLY + 1, C.pantsStripe);
-      drawPixel(ox + 10, legLY + 3, C.pantsStripe);
-      drawPixel(ox + 10, legLY + 5, C.pantsStripe);
-      drawRect(ox + 10, legLY + 7, 5, 1, C.pantsShadow);
-
-      // Right leg
-      drawRect(ox + 17, legRY, 5, 8, C.pants);
-      drawPixel(ox + 21, legRY + 1, C.pantsStripe);
-      drawPixel(ox + 21, legRY + 3, C.pantsStripe);
-      drawPixel(ox + 21, legRY + 5, C.pantsStripe);
-      drawRect(ox + 17, legRY + 7, 5, 1, C.pantsShadow);
-
-      // Athletic Sneakers (White with dark accents)
-      drawRect(ox + 10, legLY + 8, 5, 2, C.shoes);
-      drawPixel(ox + 12, legLY + 8, C.shoesAccent);
-      drawRect(ox + 9, legLY + 10, 6, 1, C.shoesSole);
-
-      drawRect(ox + 17, legRY + 8, 5, 2, C.shoes);
-      drawPixel(ox + 19, legRY + 8, C.shoesAccent);
-      drawRect(ox + 17, legRY + 10, 6, 1, C.shoesSole);
-
-    } else if (dir === 'up') {
-      // --- UP FACING (BACK) ---
-      // Straight black hair back
-      drawRect(ox + 10, oy + 1 + bob, 12, 10, C.hair);
-      drawRect(ox + 9, oy + 3 + bob, 14, 7, C.hairDark);
-      drawRect(ox + 11, oy + 2 + bob, 10, 3, C.hairLight);
-      // Clean tapered neckline
-      drawRect(ox + 12, oy + 10 + bob, 8, 2, C.hair);
-      drawRect(ox + 13, oy + 11 + bob, 6, 2, C.skinShadow);
-
-      // T-shirt Back (broad athletic back)
-      drawRect(ox + 9, oy + 13 + bob, 14, 7, C.tshirt);
-      drawRect(ox + 12, oy + 13 + bob, 8, 1, C.collar);
-      drawRect(ox + 10, oy + 14 + bob, 12, 1, C.tshirtLight);
-      drawRect(ox + 9, oy + 18 + bob, 14, 2, C.tshirtShadow);
-
-      // Arms Back
-      const armOffL = step === 1 ? -1 : (step === 3 ? 1 : 0);
-      const armOffR = step === 1 ? 1 : (step === 3 ? -1 : 0);
-      drawRect(ox + 8, oy + 14 + bob + armOffL, 2, 3, C.tshirt);
-      drawRect(ox + 8, oy + 17 + bob + armOffL, 2, 4, C.skin);
-      drawRect(ox + 22, oy + 14 + bob + armOffR, 2, 3, C.tshirt);
-      drawRect(ox + 22, oy + 17 + bob + armOffR, 2, 4, C.skin);
-
-      // Track Pants
-      let legLY = oy + 20;
-      let legRY = oy + 20;
-      if (step === 1) { legLY += 1; legRY -= 1; }
-      else if (step === 3) { legLY -= 1; legRY += 1; }
-
-      drawRect(ox + 10, legLY, 5, 8, C.pants);
-      drawPixel(ox + 10, legLY + 1, C.pantsStripe);
-      drawPixel(ox + 10, legLY + 3, C.pantsStripe);
-      drawPixel(ox + 10, legLY + 5, C.pantsStripe);
-      drawRect(ox + 10, legLY + 7, 5, 1, C.pantsShadow);
-
-      drawRect(ox + 17, legRY, 5, 8, C.pants);
-      drawPixel(ox + 21, legRY + 1, C.pantsStripe);
-      drawPixel(ox + 21, legRY + 3, C.pantsStripe);
-      drawPixel(ox + 21, legRY + 5, C.pantsStripe);
-      drawRect(ox + 17, legRY + 7, 5, 1, C.pantsShadow);
-
-      // Shoes Back
-      drawRect(ox + 10, legLY + 8, 5, 2, C.shoes);
-      drawRect(ox + 10, legLY + 10, 5, 1, C.shoesSole);
-      drawRect(ox + 17, legRY + 8, 5, 2, C.shoes);
-      drawRect(ox + 17, legRY + 10, 5, 1, C.shoesSole);
-
-    } else if (dir === 'left') {
-      // --- LEFT PROFILE ---
-      // Hair Back & Top
-      drawRect(ox + 12, oy + 1 + bob, 9, 10, C.hair);
-      drawRect(ox + 17, oy + 3 + bob, 4, 7, C.hairDark);
-      drawRect(ox + 13, oy + 1 + bob, 6, 3, C.hairLight);
-
-      // Face Profile
-      drawRect(ox + 10, oy + 3 + bob, 7, 8, C.skin);
-      drawRect(ox + 9, oy + 6 + bob, 2, 3, C.skin); // Nose
-
-      // Glasses Profile (Dark frame + temple line)
-      drawRect(ox + 9, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawPixel(ox + 10, oy + 7 + bob, C.glassesLens);
-      drawPixel(ox + 10, oy + 6 + bob, C.glassesGlint);
-      drawRect(ox + 12, oy + 6 + bob, 4, 1, C.glassesFrame); // temple arm
-
-      // T-shirt Torso Profile
-      drawRect(ox + 11, oy + 13 + bob, 10, 7, C.tshirt);
-      drawRect(ox + 10, oy + 13 + bob, 3, 2, C.collar);
-
-      // Arm Left in stride
-      const armAngle = step === 1 ? -2 : (step === 3 ? 2 : 0);
-      drawRect(ox + 13 + armAngle, oy + 14 + bob, 3, 3, C.tshirt);
-      drawRect(ox + 13 + armAngle, oy + 17 + bob, 2, 4, C.skin);
-
-      // Legs in stride
-      const strideFwd = step === 1 ? -2 : (step === 3 ? 2 : 0);
-      const strideBwd = step === 1 ? 2 : (step === 3 ? -2 : 0);
-
-      drawRect(ox + 13 + strideFwd, oy + 20, 5, 8, C.pants);
-      drawPixel(ox + 15 + strideFwd, oy + 22, C.pantsStripe);
-      drawPixel(ox + 15 + strideFwd, oy + 25, C.pantsStripe);
-      drawRect(ox + 12 + strideFwd, oy + 28, 6, 2, C.shoes);
-      drawRect(ox + 11 + strideFwd, oy + 30, 7, 1, C.shoesSole);
-
-      drawRect(ox + 15 + strideBwd, oy + 20, 4, 7, C.pantsShadow);
-      drawRect(ox + 15 + strideBwd, oy + 27, 4, 2, C.shoes);
-      drawRect(ox + 14 + strideBwd, oy + 29, 5, 1, C.shoesSole);
-
-    } else if (dir === 'right') {
-      // --- RIGHT PROFILE (Mirrored) ---
-      // Hair Back & Top
-      drawRect(ox + 11, oy + 1 + bob, 9, 10, C.hair);
-      drawRect(ox + 11, oy + 3 + bob, 4, 7, C.hairDark);
-      drawRect(ox + 13, oy + 1 + bob, 6, 3, C.hairLight);
-
-      // Face Profile
-      drawRect(ox + 15, oy + 3 + bob, 7, 8, C.skin);
-      drawRect(ox + 21, oy + 6 + bob, 2, 3, C.skin); // Nose
-
-      // Glasses Profile
-      drawRect(ox + 19, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawPixel(ox + 21, oy + 7 + bob, C.glassesLens);
-      drawPixel(ox + 21, oy + 6 + bob, C.glassesGlint);
-      drawRect(ox + 16, oy + 6 + bob, 4, 1, C.glassesFrame); // temple arm
-
-      // T-shirt Torso
-      drawRect(ox + 11, oy + 13 + bob, 10, 7, C.tshirt);
-      drawRect(ox + 19, oy + 13 + bob, 3, 2, C.collar);
-
-      // Arm Right in stride
-      const armAngle = step === 1 ? 2 : (step === 3 ? -2 : 0);
-      drawRect(ox + 16 + armAngle, oy + 14 + bob, 3, 3, C.tshirt);
-      drawRect(ox + 17 + armAngle, oy + 17 + bob, 2, 4, C.skin);
-
-      // Legs in stride
-      const strideFwd = step === 1 ? 2 : (step === 3 ? -2 : 0);
-      const strideBwd = step === 1 ? -2 : (step === 3 ? 2 : 0);
-
-      drawRect(ox + 14 + strideFwd, oy + 20, 5, 8, C.pants);
-      drawPixel(ox + 16 + strideFwd, oy + 22, C.pantsStripe);
-      drawPixel(ox + 16 + strideFwd, oy + 25, C.pantsStripe);
-      drawRect(ox + 14 + strideFwd, oy + 28, 6, 2, C.shoes);
-      drawRect(ox + 14 + strideFwd, oy + 30, 7, 1, C.shoesSole);
-
-      drawRect(ox + 13 + strideBwd, oy + 20, 4, 7, C.pantsShadow);
-      drawRect(ox + 13 + strideBwd, oy + 27, 4, 2, C.shoes);
-      drawRect(ox + 13 + strideBwd, oy + 29, 5, 1, C.shoesSole);
-    }
-  };
-
-  for (let step = 0; step < 4; step++) {
-    drawFrame(step, 0, 'down', step);
-    drawFrame(step, 1, 'left', step);
-    drawFrame(step, 2, 'right', step);
-    drawFrame(step, 3, 'up', step);
-  }
-
-  if (scene.textures.exists('rocky')) {
-    scene.textures.remove('rocky');
-  }
-  scene.textures.addSpriteSheet('rocky', canvas, {
-    frameWidth: 32,
-    frameHeight: 32,
-  });
+  const outfit = (storyManager && typeof storyManager.getCustomOutfit === 'function')
+    ? storyManager.getCustomOutfit()
+    : DEFAULT_OUTFIT;
+  return generateCustomRockySpriteSheet(scene, outfit, 'rocky');
 }
 
 /**
@@ -1084,242 +822,13 @@ export function generateRockySpriteSheet(scene) {
  * Dimensions: 128x128 total (4 cols x 4 rows of 32x32 frames)
  */
 export function generateRockyFormalSpriteSheet(scene) {
-  const frameW = 32;
-  const frameH = 32;
-  const sheetW = frameW * 4;
-  const sheetH = frameH * 4;
-
-  const { canvas, ctx } = createPixelCanvas(sheetW, sheetH);
-
-  // Palette: Same skin/hair/glasses, formal light blue button-down, dark trousers, brown shoes
-  const C = {
-    skin: '#9b6238',
-    skinShadow: '#7d4822',
-    skinLight: '#b57745',
-    hair: '#18181b',
-    hairLight: '#30323a',
-    hairDark: '#0e0e11',
-    glassesFrame: '#121215',
-    glassesLens: '#c2eaf7',
-    glassesGlint: '#ffffff',
-    eyes: '#24180f',
-    shirt: '#bfd8f2',
-    shirtLight: '#d6e7f7',
-    shirtShadow: '#9ebfe0',
-    collar: '#a9c8e8',
-    buttons: '#ffffff',
-    belt: '#362114',
-    buckle: '#d4af37',
-    trousers: '#242938',
-    trousersShadow: '#191c26',
-    shoes: '#3d2616',
-    shoesSole: '#1f130a',
-    watch: '#d4af37',
-  };
-
-  const drawPixel = (x, y, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, 1, 1);
-  };
-
-  const drawRect = (x, y, w, h, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  };
-
-  const drawFrame = (col, row, dir, step) => {
-    const ox = col * frameW;
-    const oy = row * frameH;
-    const bob = (step === 1 || step === 3) ? 1 : 0;
-
-    if (dir === 'down') {
-      // Head
-      drawRect(ox + 10, oy + 1 + bob, 12, 10, C.hair);
-      drawRect(ox + 9, oy + 3 + bob, 14, 7, C.hair);
-      drawRect(ox + 11, oy + 3 + bob, 10, 8, C.skin);
-      drawRect(ox + 12, oy + 10 + bob, 8, 2, C.skin);
-
-      // Hair
-      drawRect(ox + 10, oy + 1 + bob, 12, 3, C.hairLight);
-      drawRect(ox + 10, oy + 3 + bob, 2, 4, C.hair);
-      drawRect(ox + 20, oy + 3 + bob, 2, 4, C.hair);
-      drawRect(ox + 12, oy + 3 + bob, 7, 2, C.hairLight);
-
-      // Glasses & Eyes
-      drawRect(ox + 11, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawRect(ox + 12, oy + 7 + bob, 2, 1, C.glassesLens);
-      drawPixel(ox + 12, oy + 7 + bob, C.glassesGlint);
-      drawPixel(ox + 13, oy + 7 + bob, C.eyes);
-      drawPixel(ox + 15, oy + 6 + bob, C.glassesFrame);
-      drawRect(ox + 16, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawRect(ox + 17, oy + 7 + bob, 2, 1, C.glassesLens);
-      drawPixel(ox + 17, oy + 7 + bob, C.glassesGlint);
-      drawPixel(ox + 18, oy + 7 + bob, C.eyes);
-
-      // Neck
-      drawRect(ox + 13, oy + 11 + bob, 6, 2, C.skinShadow);
-
-      // Formal Oxford Button-Down Shirt
-      drawRect(ox + 9, oy + 13 + bob, 14, 7, C.shirt);
-      // Collar wings
-      drawRect(ox + 12, oy + 13 + bob, 3, 2, C.collar);
-      drawRect(ox + 17, oy + 13 + bob, 3, 2, C.collar);
-      // Placket & Buttons
-      drawRect(ox + 15, oy + 14 + bob, 2, 6, C.shirtShadow);
-      drawPixel(ox + 15, oy + 15 + bob, C.buttons);
-      drawPixel(ox + 15, oy + 17 + bob, C.buttons);
-
-      // Leather Belt
-      drawRect(ox + 9, oy + 19 + bob, 14, 2, C.belt);
-      drawRect(ox + 15, oy + 19 + bob, 2, 2, C.buckle);
-
-      // Arms (Rolled-up sleeves)
-      const armOffL = step === 1 ? -1 : (step === 3 ? 1 : 0);
-      const armOffR = step === 1 ? 1 : (step === 3 ? -1 : 0);
-      drawRect(ox + 8, oy + 14 + bob + armOffL, 2, 3, C.shirt);
-      drawRect(ox + 8, oy + 17 + bob + armOffL, 2, 4, C.skin);
-      // Gold watch on left wrist
-      drawRect(ox + 8, oy + 20 + bob + armOffL, 2, 1, C.watch);
-
-      drawRect(ox + 22, oy + 14 + bob + armOffR, 2, 3, C.shirt);
-      drawRect(ox + 22, oy + 17 + bob + armOffR, 2, 4, C.skin);
-
-      // Tailored Trousers
-      let legLY = oy + 21;
-      let legRY = oy + 21;
-      if (step === 1) { legLY += 1; legRY -= 1; }
-      else if (step === 3) { legLY -= 1; legRY += 1; }
-
-      drawRect(ox + 10, legLY, 5, 7, C.trousers);
-      drawRect(ox + 17, legRY, 5, 7, C.trousers);
-
-      // Leather Oxford Shoes
-      drawRect(ox + 10, legLY + 7, 5, 2, C.shoes);
-      drawRect(ox + 9, legLY + 9, 6, 1, C.shoesSole);
-
-      drawRect(ox + 17, legRY + 7, 5, 2, C.shoes);
-      drawRect(ox + 17, legRY + 9, 6, 1, C.shoesSole);
-
-    } else if (dir === 'up') {
-      // Back
-      drawRect(ox + 10, oy + 1 + bob, 12, 10, C.hair);
-      drawRect(ox + 9, oy + 3 + bob, 14, 7, C.hairDark);
-      drawRect(ox + 11, oy + 2 + bob, 10, 3, C.hairLight);
-      drawRect(ox + 12, oy + 10 + bob, 8, 2, C.hair);
-      drawRect(ox + 13, oy + 11 + bob, 6, 2, C.skinShadow);
-
-      // Shirt Back
-      drawRect(ox + 9, oy + 13 + bob, 14, 7, C.shirt);
-      drawRect(ox + 12, oy + 13 + bob, 8, 1, C.collar);
-      drawRect(ox + 9, oy + 19 + bob, 14, 2, C.belt);
-
-      // Arms
-      const armOffL = step === 1 ? -1 : (step === 3 ? 1 : 0);
-      const armOffR = step === 1 ? 1 : (step === 3 ? -1 : 0);
-      drawRect(ox + 8, oy + 14 + bob + armOffL, 2, 3, C.shirt);
-      drawRect(ox + 8, oy + 17 + bob + armOffL, 2, 4, C.skin);
-      drawRect(ox + 22, oy + 14 + bob + armOffR, 2, 3, C.shirt);
-      drawRect(ox + 22, oy + 17 + bob + armOffR, 2, 4, C.skin);
-
-      // Trousers & Shoes
-      let legLY = oy + 21;
-      let legRY = oy + 21;
-      if (step === 1) { legLY += 1; legRY -= 1; }
-      else if (step === 3) { legLY -= 1; legRY += 1; }
-
-      drawRect(ox + 10, legLY, 5, 7, C.trousers);
-      drawRect(ox + 17, legRY, 5, 7, C.trousers);
-      drawRect(ox + 10, legLY + 7, 5, 2, C.shoes);
-      drawRect(ox + 10, legLY + 9, 5, 1, C.shoesSole);
-      drawRect(ox + 17, legRY + 7, 5, 2, C.shoes);
-      drawRect(ox + 17, legRY + 9, 5, 1, C.shoesSole);
-
-    } else if (dir === 'left') {
-      // Left Profile
-      drawRect(ox + 12, oy + 1 + bob, 9, 10, C.hair);
-      drawRect(ox + 17, oy + 3 + bob, 4, 7, C.hairDark);
-      drawRect(ox + 13, oy + 1 + bob, 6, 3, C.hairLight);
-      drawRect(ox + 10, oy + 3 + bob, 7, 8, C.skin);
-      drawRect(ox + 9, oy + 6 + bob, 2, 3, C.skin);
-      drawRect(ox + 9, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawPixel(ox + 10, oy + 7 + bob, C.glassesLens);
-      drawPixel(ox + 10, oy + 6 + bob, C.glassesGlint);
-      drawRect(ox + 12, oy + 6 + bob, 4, 1, C.glassesFrame);
-
-      // Shirt Profile
-      drawRect(ox + 11, oy + 13 + bob, 10, 7, C.shirt);
-      drawRect(ox + 10, oy + 13 + bob, 3, 2, C.collar);
-      drawRect(ox + 11, oy + 19 + bob, 10, 2, C.belt);
-
-      // Arm
-      const armAngle = step === 1 ? -2 : (step === 3 ? 2 : 0);
-      drawRect(ox + 13 + armAngle, oy + 14 + bob, 3, 3, C.shirt);
-      drawRect(ox + 13 + armAngle, oy + 17 + bob, 2, 4, C.skin);
-      drawRect(ox + 13 + armAngle, oy + 20 + bob, 2, 1, C.watch);
-
-      // Legs in stride
-      const strideFwd = step === 1 ? -2 : (step === 3 ? 2 : 0);
-      const strideBwd = step === 1 ? 2 : (step === 3 ? -2 : 0);
-
-      drawRect(ox + 13 + strideFwd, oy + 21, 5, 7, C.trousers);
-      drawRect(ox + 12 + strideFwd, oy + 28, 6, 2, C.shoes);
-      drawRect(ox + 11 + strideFwd, oy + 30, 7, 1, C.shoesSole);
-
-      drawRect(ox + 15 + strideBwd, oy + 21, 4, 6, C.trousersShadow);
-      drawRect(ox + 15 + strideBwd, oy + 27, 4, 2, C.shoes);
-      drawRect(ox + 14 + strideBwd, oy + 29, 5, 1, C.shoesSole);
-
-    } else if (dir === 'right') {
-      // Right Profile
-      drawRect(ox + 11, oy + 1 + bob, 9, 10, C.hair);
-      drawRect(ox + 11, oy + 3 + bob, 4, 7, C.hairDark);
-      drawRect(ox + 13, oy + 1 + bob, 6, 3, C.hairLight);
-      drawRect(ox + 15, oy + 3 + bob, 7, 8, C.skin);
-      drawRect(ox + 21, oy + 6 + bob, 2, 3, C.skin);
-      drawRect(ox + 19, oy + 6 + bob, 4, 3, C.glassesFrame);
-      drawPixel(ox + 21, oy + 7 + bob, C.glassesLens);
-      drawPixel(ox + 21, oy + 6 + bob, C.glassesGlint);
-      drawRect(ox + 16, oy + 6 + bob, 4, 1, C.glassesFrame);
-
-      // Shirt Profile
-      drawRect(ox + 11, oy + 13 + bob, 10, 7, C.shirt);
-      drawRect(ox + 19, oy + 13 + bob, 3, 2, C.collar);
-      drawRect(ox + 11, oy + 19 + bob, 10, 2, C.belt);
-
-      // Arm
-      const armAngle = step === 1 ? 2 : (step === 3 ? -2 : 0);
-      drawRect(ox + 16 + armAngle, oy + 14 + bob, 3, 3, C.shirt);
-      drawRect(ox + 17 + armAngle, oy + 17 + bob, 2, 4, C.skin);
-
-      // Legs in stride
-      const strideFwd = step === 1 ? 2 : (step === 3 ? -2 : 0);
-      const strideBwd = step === 1 ? -2 : (step === 3 ? 2 : 0);
-
-      drawRect(ox + 14 + strideFwd, oy + 21, 5, 7, C.trousers);
-      drawRect(ox + 14 + strideFwd, oy + 28, 6, 2, C.shoes);
-      drawRect(ox + 14 + strideFwd, oy + 30, 7, 1, C.shoesSole);
-
-      drawRect(ox + 13 + strideBwd, oy + 21, 4, 6, C.trousersShadow);
-      drawRect(ox + 13 + strideBwd, oy + 27, 4, 2, C.shoes);
-      drawRect(ox + 13 + strideBwd, oy + 29, 5, 1, C.shoesSole);
-    }
-  };
-
-  for (let step = 0; step < 4; step++) {
-    drawFrame(step, 0, 'down', step);
-    drawFrame(step, 1, 'left', step);
-    drawFrame(step, 2, 'right', step);
-    drawFrame(step, 3, 'up', step);
-  }
-
-  if (scene.textures.exists('rocky_formal')) {
-    scene.textures.remove('rocky_formal');
-  }
-  scene.textures.addSpriteSheet('rocky_formal', canvas, {
-    frameWidth: 32,
-    frameHeight: 32,
-  });
+  return generateCustomRockySpriteSheet(
+    scene,
+    { top: 'oxford_shirt', bottom: 'formal_trousers', footwear: 'formal_shoes', preset: 'formal' },
+    'rocky_formal'
+  );
 }
+
 
 /**
  * Generates pixel-art textures tailored for the historical BPUT Rourkela campus.
@@ -2089,41 +1598,63 @@ export function generateInteriorAssets(scene) {
     ctx.fillRect(17, 30, 12, 3);
   });
 
-  // 15. Hostel Almirah / Wardrobe (36x48)
+  // 15. Hostel Almirah / Wardrobe (36x48) - Enhanced rich wooden wardrobe
   addTexture('int_wardrobe', 36, 48, (ctx) => {
     // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.fillRect(3, 44, 30, 4);
 
-    // Tall wooden / steel hostel wardrobe casing
-    ctx.fillStyle = '#523420';
+    // Tall wooden hostel wardrobe casing
+    ctx.fillStyle = '#422817';
     ctx.fillRect(2, 2, 32, 43);
     ctx.fillStyle = '#784c2e';
     ctx.fillRect(4, 4, 28, 39);
 
+    // Carved wood crown molding at top
+    ctx.fillStyle = '#94613c';
+    ctx.fillRect(2, 1, 32, 3);
+    ctx.fillStyle = '#5a341b';
+    ctx.fillRect(3, 4, 30, 1);
+
     // Double doors seam
-    ctx.fillStyle = '#3d2515';
-    ctx.fillRect(17, 4, 2, 39);
+    ctx.fillStyle = '#341d0e';
+    ctx.fillRect(17, 5, 2, 38);
 
     // Left door vertical mirror inset
-    ctx.fillStyle = '#523420';
+    ctx.fillStyle = '#4a2c18';
     ctx.fillRect(6, 7, 9, 24);
     ctx.fillStyle = '#a8d4e6';
     ctx.fillRect(7, 8, 7, 22);
     ctx.fillStyle = '#e6f7ff';
     ctx.fillRect(8, 10, 2, 14);
 
-    // Right door wooden panel
-    ctx.fillStyle = '#694025';
-    ctx.fillRect(21, 8, 9, 28);
+    // Right door wooden panel with carved inner frame
+    ctx.fillStyle = '#5e381f';
+    ctx.fillRect(21, 7, 9, 28);
+    ctx.fillStyle = '#6e4326';
+    ctx.fillRect(22, 8, 7, 26);
+    // Clothes hanger hook & folded clothing accent inside
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(24, 11, 3, 1);
+    ctx.fillStyle = '#bfd8f2';
+    ctx.fillRect(23, 13, 5, 3);
+    ctx.fillStyle = '#2f5638';
+    ctx.fillRect(23, 17, 5, 3);
 
-    // Brass handles
+    // Brass handles & keyhole
     ctx.fillStyle = '#e5be53';
     ctx.fillRect(15, 22, 2, 5);
     ctx.fillRect(19, 22, 2, 5);
+    ctx.fillStyle = '#1c100a';
+    ctx.fillRect(19, 29, 2, 2);
 
-    // Bottom feet
-    ctx.fillStyle = '#3d2515';
+    // Bottom drawer & wooden feet
+    ctx.fillStyle = '#4a2c18';
+    ctx.fillRect(5, 37, 26, 6);
+    ctx.fillStyle = '#e5be53';
+    ctx.fillRect(17, 39, 2, 2);
+
+    ctx.fillStyle = '#341d0e';
     ctx.fillRect(4, 43, 4, 3);
     ctx.fillRect(28, 43, 4, 3);
   });

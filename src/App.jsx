@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import GameCanvas from './components/GameCanvas';
 import JournalModal from './components/JournalModal';
 import PhoneMessengerModal from './components/PhoneMessengerModal';
+import WardrobeModal from './components/WardrobeModal';
 import storyManager from './game/systems/StoryManager';
 import { registerServiceWorker } from './game/systems/pwaManager';
 import './styles/index.css';
@@ -67,6 +68,7 @@ export default function App() {
         onRestoreBackup={restartCampusFromState}
       />
       <PhoneMessengerModal />
+      <WardrobeModal />
 
       {applySwUpdate && (
         <div className="pwa-update-banner" role="status">

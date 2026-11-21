@@ -166,7 +166,8 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch5_plutone_mall') {
     if (isPlutone) {
-      const watchedMovie = story?.hasFlag('ch5_watched_moana2');
+      const watchedMovie =
+        (story?.hasFlag && (story.hasFlag('pm_watched_movie') || story.hasFlag('ch5_watched_moana2'))) || false;
       if (!watchedMovie) {
         // Objective 1: Head to cinema box office & watch Moana 2
         return { x: 5 * 32, y: 6.5 * 32, name: 'Plutone Cinemas Box Office (Moana 2)', destinationKey: 'plutone_cinema' };

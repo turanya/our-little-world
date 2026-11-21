@@ -27,6 +27,11 @@ export const HV_HEIGHT = HV_CONFIG.rows * HV_CONFIG.tileSize;  // 704 px
 export default class HanumanVatikaMap {
   constructor(scene, returnData = null) {
     this.scene = scene;
+    this.width = HV_WIDTH;
+    this.height = HV_HEIGHT;
+    this.cols = HV_CONFIG.cols;
+    this.rows = HV_CONFIG.rows;
+
     this.returnData = returnData || {
       spawnX: 85 * 32,
       spawnY: 19 * 32,

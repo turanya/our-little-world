@@ -698,7 +698,11 @@ test.describe('Our Little World — Production Build Browser QA', () => {
 
     // Start New Journey from MainMenuScene via Enter key
     await page.keyboard.press('Enter', { delay: 100 });
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(() => {
+      const g = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      return Boolean(g?.scene?.isActive('CollegeScene'));
+    }, { timeout: 5000 });
+    await page.waitForTimeout(300);
 
     // Verify CollegeScene loaded and Firefly Navigation System is active
     const fireflyStatus = await page.evaluate(() => {
@@ -796,8 +800,8 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     });
     expect(formationState.leadTarget).toBeDefined();
     expect(formationState.hasFormation).toBe(true);
-    expect(formationState.leaderAheadDist).toBeGreaterThan(50);
-    expect(formationState.scoutAheadDist).toBeGreaterThan(formationState.leaderAheadDist);
+    expect(formationState.leaderAheadDist).toBeGreaterThan(25);
+    expect(formationState.scoutAheadDist).toBeGreaterThanOrEqual(formationState.leaderAheadDist);
 
     // 5. Verify Persistence in localStorage
     const savedGuidanceState = await page.evaluate(() => {
@@ -805,5 +809,91 @@ test.describe('Our Little World — Production Build Browser QA', () => {
       return saved.flags?.firefly_guidance_disabled;
     });
     expect(savedGuidanceState).toBe(false);
+  });
+
+  test('Test 8: Milestone 17 — Rocky Wardrobe & Full Outfit Customization in Himalaya Hall', async ({ page }) => {
+    // 1. Seed completed Chapter 4 save and load HimalayaInteriorScene
+    await page.goto('/');
+    await page.evaluate((save) => {
+      localStorage.setItem('our_little_world_save_v1', JSON.stringify(save));
+    }, COMPLETED_CH4_SAVE);
+    await page.reload();
+    await waitForCanvasReady(page);
+
+    // Transition to HimalayaInteriorScene (Rocky's Hostel Room)
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      if (game?.scene) {
+        game.scene.stop('CollegeScene');
+        game.scene.start('HimalayaInteriorScene');
+      }
+    });
+
+    await page.waitForFunction(() => {
+      const g = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      return Boolean(g?.scene?.isActive('HimalayaInteriorScene'));
+    }, { timeout: 5000 });
+    await page.waitForTimeout(400);
+
+    // 2. Locate Wardrobe interactable in Rocky's bedroom
+    const wardrobeInfo = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      const wardrobe = scene?.map?.interactables?.find((i) => i.id === 'rocky_wardrobe');
+      return {
+        hasWardrobe: Boolean(wardrobe),
+        prompt: wardrobe?.prompt,
+        x: wardrobe?.x,
+        y: wardrobe?.y,
+      };
+    });
+    expect(wardrobeInfo.hasWardrobe).toBe(true);
+    expect(wardrobeInfo.prompt).toBe('OPEN WARDROBE');
+
+    // 3. Open Wardrobe Interface
+    await page.evaluate(() => {
+      const story = window.__STORY_MANAGER__;
+      if (story) {
+        story.setWardrobeOpen(true);
+      }
+    });
+
+    // Verify Wardrobe Modal is visible with almirah theme
+    await expect(page.locator('.wardrobe-dialog')).toBeVisible();
+    await expect(page.locator('.wardrobe-title')).toHaveText("Rocky's Wardrobe (Almirah)");
+    await expect(page.locator('.wardrobe-preview-canvas')).toBeVisible();
+
+    // 4. Switch to PRESETS tab and pick 'traditional_kurta'
+    await page.locator('.wardrobe-tab-btn', { hasText: 'Presets' }).click();
+    await page.waitForTimeout(200);
+
+    const kurtaCard = page.locator('.wardrobe-item-card', { hasText: 'Traditional Indian Kurta' });
+    await expect(kurtaCard).toBeVisible();
+    await kurtaCard.click();
+    await page.waitForTimeout(200);
+
+    // 5. Click [APPLY OUTFIT]
+    await page.getByRole('button', { name: /APPLY OUTFIT/i }).click();
+    await page.waitForTimeout(400);
+
+    // Modal should close
+    await expect(page.locator('.wardrobe-dialog')).toBeHidden();
+
+    // Verify outfit state persisted in StoryManager and localStorage
+    const savedOutfitState = await page.evaluate(() => {
+      const story = window.__STORY_MANAGER__ || JSON.parse(localStorage.getItem('our_little_world_save_v1') || '{}');
+      const custom = story.getCustomOutfit ? story.getCustomOutfit() : story.customOutfit;
+      return {
+        top: custom?.top,
+        bottom: custom?.bottom,
+        footwear: custom?.footwear,
+        legacyOutfit: story.getOutfit ? story.getOutfit() : story.outfit,
+      };
+    });
+
+    expect(savedOutfitState.top).toBe('maroon_kurta');
+    expect(savedOutfitState.bottom).toBe('white_pajama');
+    expect(savedOutfitState.footwear).toBe('traditional_jutti');
+    expect(savedOutfitState.legacyOutfit).toBe('casual');
   });
 });

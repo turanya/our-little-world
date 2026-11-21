@@ -296,10 +296,20 @@ export default class MainMenuScene extends Phaser.Scene {
 
   transitionToCampus() {
     audioSystem.playDoorTransition();
-    this.cameras.main.fadeOut(280, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    let transitioned = false;
+    const doSwitch = () => {
+      if (transitioned) return;
+      transitioned = true;
       this.scene.start('CollegeScene');
-    });
+    };
+
+    if (this.cameras?.main) {
+      this.cameras.main.fadeOut(280, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', doSwitch);
+      setTimeout(doSwitch, 320);
+    } else {
+      doSwitch();
+    }
   }
 
   bindKeyboard() {

@@ -249,8 +249,10 @@ export default class FireflyNavigationSystem {
   computePathToDestination() {
     if (!this.activeDestination || !this.player || !this.map) return;
 
-    const mapWidth = this.map.width || (this.map.cols ? this.map.cols * 32 : 2048);
-    const mapHeight = this.map.height || (this.map.rows ? this.map.rows * 32 : 1024);
+    const boundsW = this.scene?.physics?.world?.bounds?.width;
+    const boundsH = this.scene?.physics?.world?.bounds?.height;
+    const mapWidth = this.map?.width || (this.map?.cols ? this.map.cols * 32 : (boundsW || 3328));
+    const mapHeight = this.map?.height || (this.map?.rows ? this.map.rows * 32 : (boundsH || 2048));
     const obstacleRects = this.map.obstacleRects || [];
     const restrictedZones = this.sceneKey === 'CollegeScene' ? BPUT_RESTRICTED_FOLLOW_ZONES : [];
 
@@ -364,9 +366,9 @@ export default class FireflyNavigationSystem {
       return;
     }
 
-    // Check if Rocky has reached destination (< 40 px)
+    // Check if Rocky has reached destination (< 28 px)
     const distToDest = Math.hypot(this.player.x - this.activeDestination.x, this.player.y - this.activeDestination.y);
-    if (distToDest < 42) {
+    if (distToDest < 28) {
       this.triggerArrivalCelebration();
       this.updateArrivalCelebration(time, deltaSec);
       this.updateSparks(deltaSec);

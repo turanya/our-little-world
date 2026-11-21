@@ -27,6 +27,11 @@ export const CANTEEN_NPC_POINTS = {
 export default class CanteenInteriorMap {
   constructor(scene, returnData = null) {
     this.scene = scene;
+    this.width = CANTEEN_INT_WIDTH;
+    this.height = CANTEEN_INT_HEIGHT;
+    this.cols = CANTEEN_INT_CONFIG.cols;
+    this.rows = CANTEEN_INT_CONFIG.rows;
+
     this.returnData = returnData || {
       spawnX: 46.5 * 32,
       spawnY: 47.5 * 32,

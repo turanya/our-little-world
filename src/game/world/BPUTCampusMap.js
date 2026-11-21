@@ -33,6 +33,11 @@ export default class BPUTCampusMap {
     this.scene = scene;
     const ts = BPUT_MAP_CONFIG.tileSize;
 
+    this.width = BPUT_WORLD_WIDTH;
+    this.height = BPUT_WORLD_HEIGHT;
+    this.cols = BPUT_MAP_CONFIG.cols;
+    this.rows = BPUT_MAP_CONFIG.rows;
+
     // 6 Explicit Architectural Layers
     this.groundLayer = scene?.add?.container(0, 0)?.setDepth(0) || null;
     this.roadLayer = scene?.add?.container(0, 0)?.setDepth(10) || null;

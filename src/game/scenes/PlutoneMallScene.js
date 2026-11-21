@@ -134,7 +134,7 @@ export default class PlutoneMallScene extends Phaser.Scene {
     this.hudSystem.setFireflySystem(this.fireflyNav);
 
     this.unsubscribeStory = storyManager.subscribe((type) => {
-      if ((type === 'journal' || type === 'phone') && this.player) {
+      if ((type === 'journal' || type === 'phone' || type === 'wardrobe') && this.player) {
         const paused = storyManager.isModalOpen() || this.interactionSystem?.isDialogueOpen;
         this.player.setFrozen(paused);
         if (this.mobileControls) {

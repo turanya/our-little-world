@@ -27,6 +27,11 @@ export const CUPGS_NPC_POINTS = {
 export default class CupgsInteriorMap {
   constructor(scene, returnData = null) {
     this.scene = scene;
+    this.width = CUPGS_INT_WIDTH;
+    this.height = CUPGS_INT_HEIGHT;
+    this.cols = CUPGS_INT_CONFIG.cols;
+    this.rows = CUPGS_INT_CONFIG.rows;
+
     this.returnData = returnData || {
       spawnX: 29.5 * 32,
       spawnY: 20.5 * 32,

@@ -31,6 +31,11 @@ export const PM_HEIGHT = PM_CONFIG.rows * PM_CONFIG.tileSize;  // 768 px
 export default class PlutoneMallMap {
   constructor(scene, returnData = null) {
     this.scene = scene;
+    this.width = PM_WIDTH;
+    this.height = PM_HEIGHT;
+    this.cols = PM_CONFIG.cols;
+    this.rows = PM_CONFIG.rows;
+
     this.returnData = returnData || {
       spawnX: 85 * 32,
       spawnY: 19 * 32,

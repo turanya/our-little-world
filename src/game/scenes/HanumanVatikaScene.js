@@ -134,7 +134,7 @@ export default class HanumanVatikaScene extends Phaser.Scene {
     this.hudSystem.setFireflySystem(this.fireflyNav);
 
     this.unsubscribeStory = storyManager.subscribe((type) => {
-      if ((type === 'journal' || type === 'phone') && this.player) {
+      if ((type === 'journal' || type === 'phone' || type === 'wardrobe') && this.player) {
         const paused = storyManager.isModalOpen() || this.interactionSystem?.isDialogueOpen;
         this.player.setFrozen(paused);
         if (this.mobileControls) {
@@ -158,10 +158,20 @@ export default class HanumanVatikaScene extends Phaser.Scene {
       outfit: this.player.outfit,
     };
 
-    this.cameras.main.fadeOut(260, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    let transitioned = false;
+    const doSwitch = () => {
+      if (transitioned) return;
+      transitioned = true;
       this.scene.start(transition.targetScene, payload);
-    });
+    };
+
+    if (this.cameras?.main) {
+      this.cameras.main.fadeOut(260, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', doSwitch);
+      setTimeout(doSwitch, 300);
+    } else {
+      doSwitch();
+    }
   }
 
   update(time, delta) {

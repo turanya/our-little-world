@@ -6,8 +6,8 @@ A cozy, 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju P
 
 ## Characters
 
-- **Rocky (Main Playable Character)**: 5'11" build, Indian brown skin, straight black hair, glasses. Starts at **CUPGS** and can switch between **Casual (T-Shirt & Track Pants)** and **Formal (Oxford Blue Shirt & Trousers)** outfits at his wardrobe inside **Himalaya Hall**.
-- **Anya (Non-Playable Character — NPC)**: 5'6" proportions, fair skin, round face, thin silky black hair almost reaching her waist, brown elbow-length shirt, beige baggy trousers. Follows a campus schedule (`CUPGS`, `BPUT Park`, `BPUT Canteen`) or walks alongside Rocky in **Walk-Together Mode** after June 5, 2023.
+- **Rocky (Main Playable Character)**: 5'11" athletic build, Indian brown skin, straight black hair, glasses. Starts at **CUPGS** and can customize his full outfit (9 Tops, 8 Bottoms, 4 Footwear, 7 Presets) at his personal hostel almirah inside **Himalaya Hall**.
+- **Anya (Non-Playable Character — NPC)**: 5'6" proportions, fair skin, round face, thin silky black hair almost reaching her waist, brown elbow-length shirt, beige baggy trousers. Follows a campus schedule (`CUPGS`, `BPUT Park`, `BPUT Canteen`) or walks alongside Rocky in **Walk-Together Mode** after June 5, 2023. Reacts contextually to Rocky's chosen wardrobe outfits.
 
 ---
 
@@ -29,6 +29,7 @@ A cozy, 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju P
 - **Chapter 3 — June 5, 2023**: Campus catch-up lead-in and proposal initiated by Anya via **NightLine**, marking **June 5, 2023** as the official beginning of their relationship and unlocking Memory 5.
 - **Chapter 4 — First Date at Hanuman Vatika**: Peaceful exploration of Hanuman Vatika in the context of Hanuman Puja, unlocking Memory 6 (*Date not specified*).
 - **Chapter 5 — Plutone Mall Date (Moana 2 & Food Court)**: Date at Plutone Mall where Rocky and Anya watch Moana 2 at Plutone Cinemas and enjoy something tasty at the food court, unlocking Memory 7 (*Date not specified*).
+- **Rocky's Wardrobe & Full Outfit Customization**: Interactive wooden almirah located in Rocky's bedroom in Himalaya Hall. Features 9 Tops, 8 Bottoms, 4 Footwear, and 7 Complete Presets (Everyday Casual, College Casual, Oxford Blue Formal, White Formal, Cozy Hoodie, Traditional Indian Kurta, Smart Casual) — all 100% free and unlocked from the beginning (zero coins, purchases, or locks). Live 4-direction character preview, dynamic in-game Phaser pixel-art generation preserving Rocky's physical identity, and playful contextual reactions from Anya.
 - **Magical Firefly Quest Navigation System (`[G]`)**: Tiny, living glowing companion fireflies that guide Rocky towards his active quest destination along walkable paths. Respects solid walls, obstacles, and restricted hostel zones; waits patiently if Rocky stops or lags behind; gently guides him back if he wanders off-path; and performs a graceful celebratory spiral at the destination. Toggleable via `[G]` key or on-screen `[✨ Guide: ON/OFF]` HUD button.
 - **Campus Walk-Together Mode (`[F]`)**: Unlocked after June 5, 2023 (`relationship_official === true`). Walk together across BPUT Park, CUPGS, and BPUT Canteen with obstacle-aware follow-path AI that strictly respects restricted hostel zones.
 - **Dynamic Atmosphere & Procedural Web Audio Soundscapes**: Morning (birdsong & breeze), Afternoon (golden sunlight & campus air), and Evening (amber dusk, glowing lamp posts & crickets), plus soft phone chimes — all synced with `[N]` mute toggle.

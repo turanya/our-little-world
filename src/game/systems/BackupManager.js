@@ -152,6 +152,7 @@ export function validateBackupInput(rawInput) {
     },
     timePeriod: VALID_TIME_PERIODS.includes(story.timePeriod) ? story.timePeriod : 'morning',
     outfit: story.outfit === 'formal' ? 'formal' : 'casual',
+    customOutfit: isPlainObject(story.customOutfit) ? { ...story.customOutfit } : undefined,
     flags: isPlainObject(story.flags) ? { ...story.flags } : {},
     quests: isPlainObject(story.quests) ? JSON.parse(JSON.stringify(story.quests)) : {},
     memories: isPlainObject(story.memories) ? JSON.parse(JSON.stringify(story.memories)) : {},

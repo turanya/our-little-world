@@ -440,9 +440,20 @@ export const BPUT_INTERACTABLES = [
     title: 'BPUT Main Gate',
     prompt: 'Main Gate',
     getDialogue: (story) => {
-      if (story && story.hasFlag('chapter_3_completed')) {
+      const isCh3Plus =
+        story &&
+        (story.hasFlag('chapter_3_completed') ||
+          story.hasFlag('chapter_4_completed') ||
+          story.hasMemory('mem_6_hanuman_vatika') ||
+          story.hasMemory('mem_7_plutone_mall') ||
+          (story.getChapter ? story.getChapter().number >= 4 : false));
+
+      if (isCh3Plus) {
         const canVisitMall =
-          story.hasFlag('chapter_4_completed') || story.hasMemory('mem_6_hanuman_vatika');
+          story.hasFlag('chapter_4_completed') ||
+          story.hasMemory('mem_6_hanuman_vatika') ||
+          story.hasMemory('mem_7_plutone_mall') ||
+          (story.getChapter ? story.getChapter().number >= 5 : false);
         const hasMem7 = story.hasMemory('mem_7_plutone_mall');
         return [
           {
