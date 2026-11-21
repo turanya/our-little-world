@@ -10,6 +10,7 @@ import CameraZoomSystem from '../systems/CameraZoomSystem.js';
 import AtmosphereSystem from '../systems/AtmosphereSystem.js';
 import FollowPathAI from '../systems/FollowPathAI.js';
 import storyManager from '../systems/StoryManager.js';
+import { generatePlutoneMallAssets } from '../assets/assetGenerator.js';
 import {
   CHAPTER_5_QUESTS,
   ensureChapter5Unlocked,
@@ -47,6 +48,7 @@ export default class PlutoneMallScene extends Phaser.Scene {
 
   create() {
     ensureChapter5Unlocked(storyManager);
+    generatePlutoneMallAssets(this);
     this.physics.world.setBounds(0, 0, PM_WIDTH, PM_HEIGHT);
 
     const returnData = {

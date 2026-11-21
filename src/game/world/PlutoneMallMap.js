@@ -488,7 +488,7 @@ export default class PlutoneMallMap {
     ];
   }
 
-  getLocationLabel(playerX, playerY) {
+  getZoneAt(playerX, playerY) {
     const col = playerX / PM_CONFIG.tileSize;
     if (col < 12) {
       return 'Plutone Cinemas';
@@ -497,6 +497,10 @@ export default class PlutoneMallMap {
       return 'Food Court';
     }
     return 'Plutone Mall — Central Atrium';
+  }
+
+  getLocationLabel(playerX, playerY) {
+    return this.getZoneAt(playerX, playerY);
   }
 
   getNearbyInteractable(playerX, playerY) {
