@@ -8,11 +8,11 @@
  */
 
 const SCENE_EXITS = {
-  CupgsInteriorScene: { x: 14 * 32, y: 17 * 32, name: 'CUPGS Main Exit Door' },
-  CanteenInteriorScene: { x: 14 * 32, y: 17 * 32, name: 'Canteen Exit Door' },
+  CupgsInteriorScene: { x: 15 * 32, y: 15.5 * 32, name: 'CUPGS Main Exit Door' },
+  CanteenInteriorScene: { x: 11 * 32, y: 13.5 * 32, name: 'Canteen Exit Door' },
   HimalayaInteriorScene: { x: 8 * 32, y: 15.5 * 32, name: 'Hostel Main Entrance Door' },
-  HanumanVatikaScene: { x: 14 * 32, y: 20.5 * 32, name: 'Hanuman Vatika Main Gate' },
-  PlutoneMallScene: { x: 24 * 32, y: 28 * 32, name: 'Plutone Mall Exit Doors' },
+  HanumanVatikaScene: { x: 14 * 32, y: 19.2 * 32, name: 'Hanuman Vatika Main Gate' },
+  PlutoneMallScene: { x: 16 * 32, y: 22 * 32, name: 'Plutone Mall Exit Doors' },
 };
 
 /**
@@ -41,10 +41,10 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch1_first_sight') {
     if (isCollege) {
-      return { x: 29 * 32, y: 18 * 32, name: 'CUPGS Main Entrance', destinationKey: 'cupgs_entrance' };
+      return { x: 29.5 * 32, y: 20 * 32, name: 'CUPGS Main Entrance', destinationKey: 'cupgs_entrance' };
     }
     if (isCupgs) {
-      return { x: 10 * 32, y: 5 * 32, name: 'Classroom A — Anya\'s Bench', destinationKey: 'cupgs_classroom_a' };
+      return { x: 5.5 * 32, y: 5.2 * 32, name: "Classroom A — Anya's Bench", destinationKey: 'cupgs_classroom_a' };
     }
     // Inside another interior -> exit to campus first
     if (SCENE_EXITS[sceneKey]) {
@@ -58,7 +58,7 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch1_bee_notes') {
     if (isCollege) {
-      return { x: 56 * 32, y: 14 * 32, name: 'BPUT Park — Anya\'s Bench', destinationKey: 'bput_park_anya' };
+      return { x: 51.2 * 32, y: 14 * 32, name: "BPUT Park — Anya's Bench", destinationKey: 'bput_park_anya' };
     }
     // In any interior -> exit to campus
     if (SCENE_EXITS[sceneKey]) {
@@ -72,13 +72,13 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch1_dec6_stickers') {
     if (isCollege) {
-      return { x: 62 * 32, y: 42 * 32, name: 'BPUT Canteen', destinationKey: 'canteen_entrance' };
+      return { x: 46.5 * 32, y: 47 * 32, name: 'BPUT Canteen Entrance', destinationKey: 'canteen_entrance' };
     }
     if (isCanteen) {
-      return { x: 15 * 32, y: 8 * 32, name: 'Canteen Dining Table', destinationKey: 'canteen_table' };
+      return { x: 5.5 * 32, y: 8 * 32, name: 'Canteen Dining Table', destinationKey: 'canteen_table' };
     }
     if (isHimalaya) {
-      return { x: 10.5 * 32, y: 2 * 32, name: 'Rocky\'s Study Desk', destinationKey: 'rocky_desk' };
+      return { x: 7.2 * 32, y: 3.6 * 32, name: "Rocky's Study Desk", destinationKey: 'rocky_desk' };
     }
     if (SCENE_EXITS[sceneKey]) {
       return { ...SCENE_EXITS[sceneKey], isExit: true, destinationKey: 'scene_exit' };
@@ -91,10 +91,10 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch2_midnight_proposal') {
     if (isHimalaya) {
-      return { x: 2.5 * 32, y: 2.5 * 32, name: 'Rocky\'s Bed (NightLine Chat)', destinationKey: 'rocky_bed' };
+      return { x: 3.1 * 32, y: 3.8 * 32, name: "Rocky's Bed (NightLine Chat)", destinationKey: 'rocky_bed' };
     }
     if (isCollege) {
-      return { x: 16 * 32, y: 38 * 32, name: 'Himalaya Hall Entrance', destinationKey: 'himalaya_entrance' };
+      return { x: 4.5 * 32, y: 34.5 * 32, name: 'Himalaya Hall Entrance', destinationKey: 'himalaya_entrance' };
     }
     if (SCENE_EXITS[sceneKey]) {
       return { ...SCENE_EXITS[sceneKey], isExit: true, destinationKey: 'scene_exit' };
@@ -107,10 +107,10 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
   // -------------------------------------------------------------------------
   if (questId === 'q_ch3_june5_proposal') {
     if (isHimalaya) {
-      return { x: 2.5 * 32, y: 2.5 * 32, name: 'Rocky\'s Bed (NightLine Chat)', destinationKey: 'rocky_bed' };
+      return { x: 3.1 * 32, y: 3.8 * 32, name: "Rocky's Bed (NightLine Chat)", destinationKey: 'rocky_bed' };
     }
     if (isCollege) {
-      return { x: 16 * 32, y: 38 * 32, name: 'Himalaya Hall Entrance', destinationKey: 'himalaya_entrance' };
+      return { x: 4.5 * 32, y: 34.5 * 32, name: 'Himalaya Hall Entrance', destinationKey: 'himalaya_entrance' };
     }
     if (SCENE_EXITS[sceneKey]) {
       return { ...SCENE_EXITS[sceneKey], isExit: true, destinationKey: 'scene_exit' };
@@ -133,10 +133,10 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
       if (count < 2) {
         // Guide to the closest unvisited peaceful atmosphere spot
         const unvisitedSpots = [
-          { visited: mandapVisited, x: 6 * 32, y: 7 * 32, name: 'Puja Pavilion' },
-          { visited: courtyardVisited, x: 14 * 32, y: 6 * 32, name: 'Shrine Courtyard' },
-          { visited: marigoldVisited, x: 21 * 32, y: 8 * 32, name: 'Marigold Garden Walkway' },
-          { visited: lotusVisited, x: 21 * 32, y: 16 * 32, name: 'Lotus Pond' },
+          { visited: mandapVisited, x: 5.5 * 32, y: 10.2 * 32, name: 'Puja Pavilion' },
+          { visited: courtyardVisited, x: 14 * 32, y: 5.8 * 32, name: 'Shrine Courtyard' },
+          { visited: marigoldVisited, x: 9.2 * 32, y: 15.2 * 32, name: 'Marigold Garden Bed' },
+          { visited: lotusVisited, x: 21.8 * 32, y: 10.2 * 32, name: 'Lotus Pond' },
         ].filter((s) => !s.visited);
 
         if (unvisitedSpots.length > 0) {
@@ -148,11 +148,11 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
       }
 
       // 2+ spots visited -> guide to Quiet Garden Bench for Memory 6 unlock
-      return { x: 14 * 32, y: 11 * 32, name: 'Quiet Garden Bench (Memory 6)', destinationKey: 'hv_bench' };
+      return { x: 22.0 * 32, y: 14.5 * 32, name: 'Quiet Garden Bench (Memory 6)', destinationKey: 'hv_bench' };
     }
 
     if (isCollege) {
-      return { x: 85 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Hanuman Vatika', destinationKey: 'main_gate' };
+      return { x: 86 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Hanuman Vatika', destinationKey: 'main_gate' };
     }
 
     if (SCENE_EXITS[sceneKey]) {
@@ -169,14 +169,14 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
       const watchedMovie = story?.hasFlag('ch5_watched_moana2');
       if (!watchedMovie) {
         // Objective 1: Head to cinema box office & watch Moana 2
-        return { x: 6 * 32, y: 7 * 32, name: 'Plutone Cinemas Box Office (Moana 2)', destinationKey: 'plutone_cinema' };
+        return { x: 5 * 32, y: 6.5 * 32, name: 'Plutone Cinemas Box Office (Moana 2)', destinationKey: 'plutone_cinema' };
       }
-      // Objective 2: Visit Food Court
-      return { x: 38 * 32, y: 16 * 32, name: 'Food Court Seating & Counters', destinationKey: 'plutone_food_court' };
+      // Objective 2: Visit Food Court Table
+      return { x: 22 * 32, y: 11.5 * 32, name: 'Food Court Table & Counters', destinationKey: 'plutone_food_court' };
     }
 
     if (isCollege) {
-      return { x: 85 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Plutone Mall', destinationKey: 'main_gate' };
+      return { x: 86 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Plutone Mall', destinationKey: 'main_gate' };
     }
 
     if (SCENE_EXITS[sceneKey]) {

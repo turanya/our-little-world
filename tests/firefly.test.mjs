@@ -188,8 +188,8 @@ console.log('Test 5: Chapter 1 Quest Destination Resolution...');
   });
   assert.ok(dest1Campus, 'Must resolve destination for q_ch1_first_sight in CollegeScene');
   assert.equal(dest1Campus.destinationKey, 'cupgs_entrance');
-  assert.equal(dest1Campus.x, 29 * 32);
-  assert.equal(dest1Campus.y, 18 * 32);
+  assert.equal(dest1Campus.x, 29.5 * 32);
+  assert.equal(dest1Campus.y, 20 * 32);
 
   const dest1Indoors = resolveQuestDestination({
     quest: { id: 'q_ch1_first_sight', status: 'active' },
@@ -207,7 +207,7 @@ console.log('Test 5: Chapter 1 Quest Destination Resolution...');
   });
   assert.ok(dest2Campus);
   assert.equal(dest2Campus.destinationKey, 'bput_park_anya');
-  assert.equal(dest2Campus.x, 56 * 32);
+  assert.equal(dest2Campus.x, 51.2 * 32);
   assert.equal(dest2Campus.y, 14 * 32);
 
   // If inside CUPGS during BEE notes quest -> points to CUPGS Exit Door
