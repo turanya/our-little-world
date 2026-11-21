@@ -152,7 +152,7 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
     }
 
     if (isCollege) {
-      return { x: 52 * 32, y: 61 * 32, name: 'BPUT Main Gate — Travel to Hanuman Vatika', destinationKey: 'main_gate' };
+      return { x: 85 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Hanuman Vatika', destinationKey: 'main_gate' };
     }
 
     if (SCENE_EXITS[sceneKey]) {
@@ -176,7 +176,7 @@ export function resolveQuestDestination({ quest, sceneKey, story, player }) {
     }
 
     if (isCollege) {
-      return { x: 52 * 32, y: 61 * 32, name: 'BPUT Main Gate — Travel to Plutone Mall', destinationKey: 'main_gate' };
+      return { x: 85 * 32, y: 18.5 * 32, name: 'BPUT Main Gate — Travel to Plutone Mall', destinationKey: 'main_gate' };
     }
 
     if (SCENE_EXITS[sceneKey]) {
