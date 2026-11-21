@@ -498,3 +498,196 @@ function buildAndSmoothPath(
 
   return smoothPath(rawPath, obstacleRects, restrictedZones, padding, tileSize / 2);
 }
+
+/**
+ * Projects a point (px, py) onto a polyline path.
+ * Returns:
+ * {
+ *   segIndex: number,      // Segment index i in [0, path.length - 2]
+ *   t: number,             // Fractional projection along segment [0, 1]
+ *   point: { x, y },       // World position of the projected point
+ *   tangent: { x, y },     // Unit forward vector along this segment
+ *   normal: { x, y },      // Leftward unit normal vector (-tangent.y, tangent.x)
+ *   distance: number,      // Distance from (px, py) to the projected point
+ * }
+ */
+export function findProjectedPointOnPath(path, px, py) {
+  if (!path || path.length === 0) return null;
+  if (path.length === 1) {
+    return {
+      segIndex: 0,
+      t: 0,
+      point: { x: path[0].x, y: path[0].y },
+      tangent: { x: 1, y: 0 },
+      normal: { x: 0, y: 1 },
+      distance: Math.hypot(px - path[0].x, py - path[0].y),
+    };
+  }
+
+  let bestDist = Infinity;
+  let bestSegIndex = 0;
+  let bestT = 0;
+  let bestPoint = { x: path[0].x, y: path[0].y };
+  let bestTangent = { x: 1, y: 0 };
+
+  for (let i = 0; i < path.length - 1; i++) {
+    const A = path[i];
+    const B = path[i + 1];
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const lenSq = dx * dx + dy * dy;
+
+    if (lenSq < 0.0001) continue;
+
+    const len = Math.sqrt(lenSq);
+    const t = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / lenSq));
+    const projX = A.x + t * dx;
+    const projY = A.y + t * dy;
+    const dist = Math.hypot(px - projX, py - projY);
+
+    // If distances are close (within 2px), prefer further along the route (higher i or higher t)
+    // so we don't pick a segment Rocky has already passed
+    if (dist < bestDist - 0.5 || (Math.abs(dist - bestDist) <= 0.5 && (i > bestSegIndex || (i === bestSegIndex && t > bestT)))) {
+      bestDist = dist;
+      bestSegIndex = i;
+      bestT = t;
+      bestPoint = { x: projX, y: projY };
+      bestTangent = { x: dx / len, y: dy / len };
+    }
+  }
+
+  return {
+    segIndex: bestSegIndex,
+    t: bestT,
+    point: bestPoint,
+    tangent: bestTangent,
+    normal: { x: -bestTangent.y, y: bestTangent.x },
+    distance: bestDist,
+  };
+}
+
+/**
+ * Advances a specified distance along a polyline path from a starting segment and point.
+ * Accurately navigates around corners and returns the target position, forward tangent, and normal.
+ */
+export function advanceAlongPath(path, startSegIdx, startPt, advanceDist) {
+  if (!path || path.length === 0) return null;
+  if (path.length === 1) {
+    return {
+      x: path[0].x,
+      y: path[0].y,
+      tangentX: 1,
+      tangentY: 0,
+      normalX: 0,
+      normalY: 1,
+      segIndex: 0,
+    };
+  }
+
+  let currX = startPt.x;
+  let currY = startPt.y;
+  let distRemaining = Math.max(0, advanceDist);
+  let segIdx = Math.max(0, Math.min(startSegIdx, path.length - 2));
+  let lastTangentX = 1;
+  let lastTangentY = 0;
+
+  while (segIdx < path.length - 1) {
+    const nextPt = path[segIdx + 1];
+    const dx = nextPt.x - currX;
+    const dy = nextPt.y - currY;
+    const segLen = Math.hypot(dx, dy);
+
+    if (segLen > 0.0001) {
+      lastTangentX = dx / segLen;
+      lastTangentY = dy / segLen;
+
+      if (distRemaining <= segLen) {
+        const ratio = distRemaining / segLen;
+        return {
+          x: currX + dx * ratio,
+          y: currY + dy * ratio,
+          tangentX: lastTangentX,
+          tangentY: lastTangentY,
+          normalX: -lastTangentY,
+          normalY: lastTangentX,
+          segIndex: segIdx,
+        };
+      }
+
+      distRemaining -= segLen;
+    }
+
+    segIdx++;
+    if (segIdx < path.length - 1) {
+      currX = path[segIdx].x;
+      currY = path[segIdx].y;
+    } else {
+      // Reached the final destination endpoint of the path
+      const destPt = path[path.length - 1];
+      return {
+        x: destPt.x,
+        y: destPt.y,
+        tangentX: lastTangentX,
+        tangentY: lastTangentY,
+        normalX: -lastTangentY,
+        normalY: lastTangentX,
+        segIndex: path.length - 2,
+      };
+    }
+  }
+
+  const endPt = path[path.length - 1];
+  return {
+    x: endPt.x,
+    y: endPt.y,
+    tangentX: lastTangentX,
+    tangentY: lastTangentY,
+    normalX: -lastTangentY,
+    normalY: lastTangentX,
+    segIndex: path.length - 2,
+  };
+}
+
+/**
+ * Calculates lead target position, tangent, and formation targets for the firefly cluster.
+ * Ensures the leader stays strictly ahead of Rocky along the route direction,
+ * and the scout is positioned furthest ahead to guide turns.
+ */
+export function calculateFireflyLeadingFormation({
+  path,
+  playerX,
+  playerY,
+  leadDistance = 75,
+  scoutAhead = 24,
+  flankerBack = 13,
+  flankerSpread = 11,
+}) {
+  if (!path || path.length === 0) return null;
+
+  const proj = findProjectedPointOnPath(path, playerX, playerY);
+  if (!proj) return null;
+
+  // 1. Leader target: strictly leadDistance ahead of player's projection along path
+  const leaderTarget = advanceAlongPath(path, proj.segIndex, proj.point, leadDistance);
+
+  // 2. Scout target: advances further ahead along the path (leadDistance + scoutAhead)
+  // This allows the scout to lead around corners first!
+  const scoutTarget = advanceAlongPath(path, proj.segIndex, proj.point, leadDistance + scoutAhead);
+
+  // 3. Flankers: positioned slightly behind leader along leader's tangent, spread to left and right
+  const flX = leaderTarget.x - leaderTarget.tangentX * flankerBack + leaderTarget.normalX * flankerSpread;
+  const flY = leaderTarget.y - leaderTarget.tangentY * flankerBack + leaderTarget.normalY * flankerSpread;
+
+  const frX = leaderTarget.x - leaderTarget.tangentX * flankerBack - leaderTarget.normalX * flankerSpread;
+  const frY = leaderTarget.y - leaderTarget.tangentY * flankerBack - leaderTarget.normalY * flankerSpread;
+
+  return {
+    projection: proj,
+    leader: leaderTarget,
+    scout: scoutTarget,
+    flankerLeft: { x: flX, y: flY },
+    flankerRight: { x: frX, y: frY },
+    forwardTangent: { x: leaderTarget.tangentX, y: leaderTarget.tangentY },
+  };
+}
+

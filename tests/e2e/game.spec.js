@@ -768,7 +768,7 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     });
     expect(toggledViaHud).toBe(false);
 
-    // 4. Verify Rocky Movement & Firefly Patience/Waiting
+    // 4. Verify Rocky Movement & Forward-Leading Formation
     await page.evaluate(() => {
       const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
       const scene = game?.scene?.getScene('CollegeScene');
@@ -780,15 +780,24 @@ test.describe('Our Little World — Production Build Browser QA', () => {
       }
     });
 
-    const waitingState = await page.evaluate(() => {
+    const formationState = await page.evaluate(() => {
       const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
       const scene = game?.scene?.getScene('CollegeScene');
+      const nav = scene?.fireflyNav;
+      const formation = nav?.formation;
+      const player = scene?.player;
       return {
-        leadTarget: scene?.fireflyNav?.leadTarget,
-        clusterAlpha: scene?.fireflyNav?.clusterAlpha,
+        leadTarget: nav?.leadTarget,
+        clusterAlpha: nav?.clusterAlpha,
+        hasFormation: Boolean(formation),
+        leaderAheadDist: formation && player ? Math.hypot(formation.leader.x - player.x, formation.leader.y - player.y) : 0,
+        scoutAheadDist: formation && player ? Math.hypot(formation.scout.x - player.x, formation.scout.y - player.y) : 0,
       };
     });
-    expect(waitingState.leadTarget).toBeDefined();
+    expect(formationState.leadTarget).toBeDefined();
+    expect(formationState.hasFormation).toBe(true);
+    expect(formationState.leaderAheadDist).toBeGreaterThan(50);
+    expect(formationState.scoutAheadDist).toBeGreaterThan(formationState.leaderAheadDist);
 
     // 5. Verify Persistence in localStorage
     const savedGuidanceState = await page.evaluate(() => {

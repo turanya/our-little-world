@@ -12,6 +12,9 @@ import {
   isPointBlocked,
   smoothPath,
   findNearestWalkableTile,
+  findProjectedPointOnPath,
+  advanceAlongPath,
+  calculateFireflyLeadingFormation,
 } from '../src/game/systems/PathfindingSystem.js';
 import { resolveQuestDestination } from '../src/game/systems/QuestDestinationResolver.js';
 import { StoryManager } from '../src/game/systems/StoryManager.js';
@@ -395,37 +398,120 @@ console.log('Test 8: Off-Path Detection & Route Recalculation...');
 }
 
 // ============================================================================
-// Test 9: Firefly Cluster Waiting & Lead Distance Logic
+// Test 9: Forward-Leading Formation Math (All 4 Cardinal Directions & Corners)
 // ============================================================================
-console.log('Test 9: Firefly Cluster Waiting & Patience Math...');
+console.log('Test 9: Forward-Leading Formation Math (East, West, South, North & Corners)...');
 {
-  // Test lead waypoint math
-  const path = [
+  // 9A: Leading EAST (Rocky at x=200, target at x=500)
+  const pathEast = [
     { x: 100, y: 100 },
-    { x: 200, y: 100 },
-    { x: 300, y: 100 },
-    { x: 400, y: 100 },
+    { x: 500, y: 100 },
   ];
+  const formEast = calculateFireflyLeadingFormation({
+    path: pathEast,
+    playerX: 200,
+    playerY: 100,
+    leadDistance: 75,
+    scoutAhead: 26,
+    flankerBack: 14,
+    flankerSpread: 12,
+  });
 
-  const leadDist = 75;
-  const playerX = 100;
-  const playerY = 100;
+  assert.equal(formEast.leader.x, 275, 'Leader must be 75px East of Rocky');
+  assert.equal(formEast.leader.y, 100);
+  assert.equal(formEast.scout.x, 301, 'Scout must be 101px East of Rocky (furthest ahead)');
+  assert.equal(formEast.scout.y, 100);
+  assert.equal(formEast.flankerLeft.x, 261, 'Left flanker must be ahead of Rocky (x=261 > 200)');
+  assert.equal(formEast.flankerRight.x, 261, 'Right flanker must be ahead of Rocky (x=261 > 200)');
+  assert.ok(formEast.leader.x > 200 && formEast.scout.x > formEast.leader.x, 'Strict East leading verified');
 
-  // Lead target should advance 75px ahead of player along the path
-  const expectedLeadX = playerX + leadDist; // 175
-  assert.equal(expectedLeadX, 175);
+  // 9B: Leading WEST (Rocky at x=400, target at x=100)
+  const pathWest = [
+    { x: 500, y: 100 },
+    { x: 100, y: 100 },
+  ];
+  const formWest = calculateFireflyLeadingFormation({
+    path: pathWest,
+    playerX: 400,
+    playerY: 100,
+    leadDistance: 75,
+    scoutAhead: 26,
+    flankerBack: 14,
+    flankerSpread: 12,
+  });
 
-  // If Rocky falls far behind (> 150px)
-  const laggingPlayerX = 0;
-  const laggingPlayerY = 100;
-  const rawDistToLead = Math.hypot(laggingPlayerX - expectedLeadX, laggingPlayerY - 100);
-  assert.equal(rawDistToLead, 175);
+  assert.equal(formWest.leader.x, 325, 'Leader must be 75px West of Rocky');
+  assert.equal(formWest.scout.x, 299, 'Scout must be 101px West of Rocky (furthest ahead)');
+  assert.ok(formWest.leader.x < 400 && formWest.scout.x < formWest.leader.x, 'Strict West leading verified');
 
-  // Clamped lead point pulls back towards player so fireflies stay within 140px view
-  const clampRatio = 140 / rawDistToLead;
-  const clampedLeadX = laggingPlayerX + (expectedLeadX - laggingPlayerX) * clampRatio;
-  assert.ok(clampedLeadX <= 140.1, 'Fireflies must clamp distance and wait for Rocky');
-  console.log('  ✓ Fireflies wait patiently within view when Rocky lags behind');
+  // 9C: Leading SOUTH (Rocky at y=250, target at y=600)
+  const pathSouth = [
+    { x: 100, y: 100 },
+    { x: 100, y: 600 },
+  ];
+  const formSouth = calculateFireflyLeadingFormation({
+    path: pathSouth,
+    playerX: 100,
+    playerY: 250,
+    leadDistance: 75,
+    scoutAhead: 26,
+    flankerBack: 14,
+    flankerSpread: 12,
+  });
+
+  assert.equal(formSouth.leader.y, 325, 'Leader must be 75px South of Rocky');
+  assert.equal(formSouth.scout.y, 351, 'Scout must be 101px South of Rocky (furthest ahead)');
+  assert.ok(formSouth.leader.y > 250 && formSouth.scout.y > formSouth.leader.y, 'Strict South leading verified');
+
+  // 9D: Leading NORTH (Rocky at y=450, target at y=100)
+  const pathNorth = [
+    { x: 100, y: 600 },
+    { x: 100, y: 100 },
+  ];
+  const formNorth = calculateFireflyLeadingFormation({
+    path: pathNorth,
+    playerX: 100,
+    playerY: 450,
+    leadDistance: 75,
+    scoutAhead: 26,
+    flankerBack: 14,
+    flankerSpread: 12,
+  });
+
+  assert.equal(formNorth.leader.y, 375, 'Leader must be 75px North of Rocky');
+  assert.equal(formNorth.scout.y, 349, 'Scout must be 101px North of Rocky (furthest ahead)');
+  assert.ok(formNorth.leader.y < 450 && formNorth.scout.y < formNorth.leader.y, 'Strict North leading verified');
+
+  // 9E: Leading AROUND CORNERS (Path turns 90 degrees from East to South)
+  const pathCorner = [
+    { x: 100, y: 100 },
+    { x: 200, y: 100 }, // Corner at (200, 100)
+    { x: 200, y: 400 },
+  ];
+  // Rocky is at x=150, y=100 (50px before the corner)
+  const formCorner = calculateFireflyLeadingFormation({
+    path: pathCorner,
+    playerX: 150,
+    playerY: 100,
+    leadDistance: 75,
+    scoutAhead: 26,
+  });
+
+  // From x=150, 50px takes it to corner (200, 100), remaining 25px extends SOUTH
+  assert.equal(formCorner.leader.x, 200, 'Leader must round the corner');
+  assert.equal(formCorner.leader.y, 125, 'Leader must be 25px South into the turn');
+  // Scout is 101px ahead: 50px to corner + 51px South
+  assert.equal(formCorner.scout.x, 200, 'Scout must round the corner');
+  assert.equal(formCorner.scout.y, 151, 'Scout must be 51px South into the turn, leading the way');
+  assert.ok(formCorner.scout.y > formCorner.leader.y, 'Scout visibly leads down the new corridor');
+
+  // 9F: Stationary Waiting Ahead
+  // When Rocky is stationary at (200, 100), targets remain ahead along the path (Leader at x=275)
+  assert.equal(formEast.leader.x, 275, 'Leader remains 75px ahead while waiting');
+  assert.notEqual(formEast.leader.x, 200, 'Leader NEVER collapses onto Rocky');
+  assert.ok(formEast.leader.x > 200, 'Leader NEVER settles behind Rocky');
+
+  console.log('  ✓ Forward-leading formation verified across all 4 cardinal directions and 90° corner turns');
 }
 
 // ============================================================================

@@ -15,7 +15,7 @@
  * - Scales seamlessly across camera zoom levels.
  */
 
-import { findWalkablePath } from './PathfindingSystem.js';
+import { findWalkablePath, calculateFireflyLeadingFormation } from './PathfindingSystem.js';
 import { resolveQuestDestination } from './QuestDestinationResolver.js';
 import storyManager from './StoryManager.js';
 import audioSystem from './AudioSystem.js';
@@ -46,6 +46,8 @@ export default class FireflyNavigationSystem {
     this.path = [];
     this.pathIndex = 0;
     this.leadTarget = { x: player?.x || 0, y: player?.y || 0 };
+    this.leadTangent = { x: 1, y: 0 };
+    this.formation = null;
     this.leadDistance = 75; // Distance in px ahead of Rocky along path
     this.recalcCooldown = 0;
 
@@ -64,7 +66,7 @@ export default class FireflyNavigationSystem {
     this.arrivalTimer = 0;
     this.arrivalOrigin = { x: 0, y: 0 };
 
-    // Firefly entities: Leader + 3 distinct companions
+    // Firefly entities: Brighter Scout (leads furthest ahead) + Leader + 2 Flankers
     const px = player?.x || 0;
     const py = player?.y || 0;
     this.fireflies = [
@@ -75,27 +77,25 @@ export default class FireflyNavigationSystem {
         vx: 0,
         vy: 0,
         size: 3.2,
-        glowRadius: 13,
-        baseSpeed: 175,
+        glowRadius: 14,
+        baseSpeed: 200,
         bobPhase: 0,
         bobSpeed: 0.0035,
         bobAmp: 3.5,
         haloColor: 0xffb300,
-        haloAlpha: 0.42,
+        haloAlpha: 0.44,
         coreColor: 0xffffff,
         wingAngle: 0,
-        offsetX: 0,
-        offsetY: 0,
       },
       {
         id: 'flankerLeft',
-        x: px - 8,
-        y: py + 6,
+        x: px - 12,
+        y: py + 10,
         vx: 0,
         vy: 0,
         size: 2.5,
-        glowRadius: 9,
-        baseSpeed: 165,
+        glowRadius: 10,
+        baseSpeed: 190,
         bobPhase: 1.4,
         bobSpeed: 0.0042,
         bobAmp: 4.2,
@@ -103,18 +103,16 @@ export default class FireflyNavigationSystem {
         haloAlpha: 0.38,
         coreColor: 0xfff9c4,
         wingAngle: 0,
-        offsetX: -10,
-        offsetY: 7,
       },
       {
         id: 'flankerRight',
-        x: px + 8,
-        y: py + 7,
+        x: px + 12,
+        y: py + 10,
         vx: 0,
         vy: 0,
-        size: 2.3,
-        glowRadius: 9,
-        baseSpeed: 160,
+        size: 2.4,
+        glowRadius: 10,
+        baseSpeed: 185,
         bobPhase: 2.8,
         bobSpeed: 0.0038,
         bobAmp: 3.8,
@@ -122,28 +120,23 @@ export default class FireflyNavigationSystem {
         haloAlpha: 0.36,
         coreColor: 0xfff9c4,
         wingAngle: 0,
-        offsetX: 9,
-        offsetY: 8,
       },
       {
         id: 'scout',
         x: px,
-        y: py - 10,
+        y: py - 20,
         vx: 0,
         vy: 0,
-        size: 2.2,
-        glowRadius: 8,
-        baseSpeed: 195,
+        size: 2.8,
+        glowRadius: 13,
+        baseSpeed: 235,
         bobPhase: 4.1,
         bobSpeed: 0.0055,
         bobAmp: 5.0,
-        haloColor: 0xffe082,
-        haloAlpha: 0.34,
+        haloColor: 0xffea00, // Bright golden scout halo
+        haloAlpha: 0.52,
         coreColor: 0xffffff,
         wingAngle: 0,
-        offsetX: 0,
-        offsetY: -11,
-        isSwooping: false,
       },
     ];
 
@@ -278,6 +271,9 @@ export default class FireflyNavigationSystem {
     this.hasArrived = false;
     this.targetClusterAlpha = 1;
 
+    // Immediately compute leading formation so fireflies orient ahead
+    this.updateLeadWaypoint();
+
     // Reposition fireflies near Rocky if they were faded out
     if (this.clusterAlpha < 0.2) {
       this.spawnIntroGlowAroundPlayer();
@@ -285,14 +281,38 @@ export default class FireflyNavigationSystem {
   }
 
   spawnIntroGlowAroundPlayer() {
-    const px = this.player?.x || 0;
-    const py = this.player?.y || 0;
+    if (!this.player) return;
+    const px = this.player.x || 0;
+    const py = this.player.y || 0;
+
+    // If formation is available, place fireflies directly at their leading targets
+    if (this.formation) {
+      const targets = {
+        leader: this.formation.leader,
+        flankerLeft: this.formation.flankerLeft,
+        flankerRight: this.formation.flankerRight,
+        scout: this.formation.scout,
+      };
+      this.fireflies.forEach((f) => {
+        const t = targets[f.id] || this.formation.leader;
+        f.x = t.x;
+        f.y = t.y;
+        f.vx = 0;
+        f.vy = 0;
+        f.drawX = f.x;
+        f.drawY = f.y;
+      });
+      return;
+    }
+
     this.fireflies.forEach((f, i) => {
       const angle = (i / this.fireflies.length) * Math.PI * 2;
       f.x = px + Math.cos(angle) * 18;
       f.y = py + Math.sin(angle) * 18;
       f.vx = 0;
       f.vy = 0;
+      f.drawX = f.x;
+      f.drawY = f.y;
     });
   }
 
@@ -372,149 +392,105 @@ export default class FireflyNavigationSystem {
   }
 
   /**
-   * Computes the target position ahead of Rocky along the smoothed path.
+   * Computes the leading formation ahead of Rocky along the calculated walkable route.
+   * Guarantees the leader and cluster stay 65–100px strictly AHEAD of Rocky along the path tangent,
+   * and the brighter scout is positioned furthest ahead to guide turns.
    */
   updateLeadWaypoint() {
-    if (this.path.length === 0) return;
+    if (!this.path || this.path.length === 0 || !this.player) return;
 
-    // Find nearest point on path to player
-    let closestIdx = 0;
-    let minDist = Infinity;
-    for (let i = 0; i < this.path.length; i++) {
-      const d = Math.hypot(this.player.x - this.path[i].x, this.player.y - this.path[i].y);
-      if (d < minDist) {
-        minDist = d;
-        closestIdx = i;
-      }
-    }
+    this.formation = calculateFireflyLeadingFormation({
+      path: this.path,
+      playerX: this.player.x,
+      playerY: this.player.y,
+      leadDistance: this.leadDistance, // 75px
+      scoutAhead: 26,                  // 75 + 26 = 101px ahead
+      flankerBack: 14,                 // 75 - 14 = 61px ahead
+      flankerSpread: 12,
+    });
 
-    this.pathIndex = closestIdx;
+    if (!this.formation) return;
 
-    // Advance forward along path by leadDistance (e.g. 70-80 px)
-    let accumulated = 0;
-    let leadX = this.path[closestIdx].x;
-    let leadY = this.path[closestIdx].y;
-
-    for (let i = closestIdx; i < this.path.length - 1; i++) {
-      const segLen = Math.hypot(this.path[i + 1].x - this.path[i].x, this.path[i + 1].y - this.path[i].y);
-      if (accumulated + segLen >= this.leadDistance) {
-        const remaining = this.leadDistance - accumulated;
-        const ratio = segLen > 0 ? remaining / segLen : 0;
-        leadX = this.path[i].x + (this.path[i + 1].x - this.path[i].x) * ratio;
-        leadY = this.path[i].y + (this.path[i + 1].y - this.path[i].y) * ratio;
-        break;
-      }
-      accumulated += segLen;
-      leadX = this.path[i + 1].x;
-      leadY = this.path[i + 1].y;
-    }
-
-    // Patience adjustment:
-    // If Rocky stopped (> 1.2s stationary), hold fireflies ~50px ahead along path so they wait patiently.
-    // If Rocky falls far behind (> 140px), do not run away; pause and wait for him to catch up.
-    const distToPlayer = Math.hypot(this.player.x - leadX, this.player.y - leadY);
-    if (distToPlayer > 150) {
-      // Pull lead point back towards Rocky along path so fireflies stay within view
-      const clampRatio = 140 / distToPlayer;
-      leadX = this.player.x + (leadX - this.player.x) * clampRatio;
-      leadY = this.player.y + (leadY - this.player.y) * clampRatio;
-    }
-
-    this.leadTarget.x = leadX;
-    this.leadTarget.y = leadY;
+    this.leadTarget.x = this.formation.leader.x;
+    this.leadTarget.y = this.formation.leader.y;
+    this.leadTangent.x = this.formation.forwardTangent.x;
+    this.leadTangent.y = this.formation.forwardTangent.y;
+    this.pathIndex = this.formation.projection.segIndex;
   }
 
   /**
-   * If Rocky wandered off-path, smoothly recalculate path and have scout firefly guide him back.
+   * If Rocky took a wrong turn or wandered off-path (> 90px away from the route),
+   * smoothly recalculate path immediately so fireflies lead along the correct new route.
    */
   checkOffPathAndRecalculate() {
-    if (this.path.length === 0) return;
+    if (!this.path || this.path.length === 0 || !this.formation) return;
 
-    let minDist = Infinity;
-    for (let i = 0; i < this.path.length; i++) {
-      const d = Math.hypot(this.player.x - this.path[i].x, this.player.y - this.path[i].y);
-      if (d < minDist) minDist = d;
-    }
+    const distToPath = this.formation.projection?.distance ?? 0;
 
-    // If Rocky walked > 115 px away from the route, re-route immediately
-    if (minDist > 115 && this.recalcCooldown < 0.6) {
-      this.recalcCooldown = 1.2;
+    // If Rocky took a wrong turn or walked > 90px away from the route, re-route immediately
+    if (distToPath > 90 && this.recalcCooldown < 0.6) {
+      this.recalcCooldown = 1.0;
       this.computePathToDestination();
-
-      // Scout firefly swoops back towards Rocky to call him
-      const scout = this.fireflies.find((f) => f.id === 'scout');
-      if (scout) {
-        scout.isSwooping = true;
-      }
     }
   }
 
   /**
    * Updates firefly positions, velocities, wing flutters, and organic bobbing.
+   * Fireflies strictly lead ahead of Rocky:
+   * - Scout flies furthest ahead.
+   * - Leader stays centered on the lead target ahead.
+   * - Flankers frame the leader in a forward-pointing wedge formation.
+   * - Speed dynamically scales to prevent Rocky from overtaking them.
+   * - When Rocky stops, fireflies hold position ahead and wait.
    */
   updateFireflies(time, deltaSec) {
+    if (!this.formation) return;
+
     const leader = this.fireflies[0];
 
-    // Leader pursues leadTarget with smooth damping
-    const ldx = this.leadTarget.x - leader.x;
-    const ldy = this.leadTarget.y - leader.y;
-    const lDist = Math.hypot(ldx, ldy);
+    // Distance between Rocky and leader
+    const distToPlayer = Math.hypot(leader.x - this.player.x, leader.y - this.player.y);
 
-    const leaderSpeed = lDist > 80 ? leader.baseSpeed * 1.3 : leader.baseSpeed;
-    if (lDist > 4) {
-      leader.vx = Phaser.Math.Linear(leader.vx, (ldx / lDist) * leaderSpeed, deltaSec * 5);
-      leader.vy = Phaser.Math.Linear(leader.vy, (ldy / lDist) * leaderSpeed, deltaSec * 5);
-    } else {
-      leader.vx = Phaser.Math.Linear(leader.vx, 0, deltaSec * 6);
-      leader.vy = Phaser.Math.Linear(leader.vy, 0, deltaSec * 6);
+    // If Rocky is moving and getting close (< 75px), fireflies speed up so they stay ahead!
+    let speedBoost = 1.0;
+    if (this.isPlayerMoving && distToPlayer < 75) {
+      speedBoost = 1.0 + Math.min(0.8, (75 - distToPlayer) / 40); // up to 1.8x
     }
 
-    leader.x += leader.vx * deltaSec;
-    leader.y += leader.vy * deltaSec;
+    const targets = {
+      leader: this.formation.leader,
+      flankerLeft: this.formation.flankerLeft,
+      flankerRight: this.formation.flankerRight,
+      scout: this.formation.scout,
+    };
 
-    // Organic vertical & horizontal bobbing
-    const lBobY = Math.sin(time * leader.bobSpeed + leader.bobPhase) * leader.bobAmp;
-    const lBobX = Math.cos(time * leader.bobSpeed * 0.7 + leader.bobPhase) * 1.5;
-    leader.drawX = leader.x + lBobX;
-    leader.drawY = leader.y + lBobY;
-    leader.wingAngle = Math.sin(time * 0.038) * 0.7;
-
-    // Companions orbit around leader
-    for (let i = 1; i < this.fireflies.length; i++) {
+    for (let i = 0; i < this.fireflies.length; i++) {
       const f = this.fireflies[i];
+      const target = targets[f.id] || this.formation.leader;
 
-      let targetX = leader.x + f.offsetX;
-      let targetY = leader.y + f.offsetY;
-
-      // Scout special behavior: swoops closer to Rocky when player is lagging or off path
-      if (f.id === 'scout' && f.isSwooping) {
-        targetX = (leader.x + this.player.x) * 0.5;
-        targetY = (leader.y + this.player.y) * 0.5 - 12;
-        if (Math.hypot(f.x - targetX, f.y - targetY) < 16) {
-          f.isSwooping = false;
-        }
-      }
-
-      const dx = targetX - f.x;
-      const dy = targetY - f.y;
+      const dx = target.x - f.x;
+      const dy = target.y - f.y;
       const dist = Math.hypot(dx, dy);
 
-      if (dist > 3) {
-        f.vx = Phaser.Math.Linear(f.vx, (dx / dist) * f.baseSpeed, deltaSec * 6);
-        f.vy = Phaser.Math.Linear(f.vy, (dy / dist) * f.baseSpeed, deltaSec * 6);
+      const targetSpeed = f.baseSpeed * speedBoost;
+
+      if (dist > 2) {
+        f.vx = Phaser.Math.Linear(f.vx, (dx / dist) * targetSpeed, deltaSec * 8);
+        f.vy = Phaser.Math.Linear(f.vy, (dy / dist) * targetSpeed, deltaSec * 8);
       } else {
-        f.vx = Phaser.Math.Linear(f.vx, 0, deltaSec * 8);
-        f.vy = Phaser.Math.Linear(f.vy, 0, deltaSec * 8);
+        f.vx = Phaser.Math.Linear(f.vx, 0, deltaSec * 10);
+        f.vy = Phaser.Math.Linear(f.vy, 0, deltaSec * 10);
       }
 
       f.x += f.vx * deltaSec;
       f.y += f.vy * deltaSec;
 
+      // Natural harmonic floating/bobbing
       const bobY = Math.sin(time * f.bobSpeed + f.bobPhase) * f.bobAmp;
-      const bobX = Math.cos(time * f.bobSpeed * 0.8 + f.bobPhase) * 1.8;
+      const bobX = Math.cos(time * f.bobSpeed * 0.75 + f.bobPhase) * (f.bobAmp * 0.4);
       f.drawX = f.x + bobX;
       f.drawY = f.y + bobY;
-      f.wingAngle = Math.sin(time * 0.035 + f.bobPhase) * 0.65;
+      f.wingAngle = Math.sin(time * (0.035 + i * 0.003) + f.bobPhase) * 0.7;
     }
   }
 
@@ -580,17 +556,25 @@ export default class FireflyNavigationSystem {
 
   /**
    * Emits subtle golden sparkle particles behind the leading fireflies.
+   * Particles drift backward opposite to the route tangent, trailing gently toward Rocky.
    */
   emitSparks(deltaSec) {
     this.sparkTimer -= deltaSec;
     if (this.sparkTimer <= 0 && this.clusterAlpha > 0.3) {
       this.sparkTimer = 0.12; // Every 120ms
       const leader = this.fireflies[0];
+      const tangent = this.leadTangent || { x: 1, y: 0 };
+
+      // Stream particles backward along path direction
+      const backAngle = Math.atan2(-tangent.y, -tangent.x);
+      const angleSpread = (Math.random() - 0.5) * 0.65;
+      const sparkSpeed = 16 + Math.random() * 16;
+
       this.sparks.push({
         x: leader.drawX + (Math.random() - 0.5) * 6,
         y: leader.drawY + (Math.random() - 0.5) * 6,
-        vx: (Math.random() - 0.5) * 12,
-        vy: 12 + Math.random() * 14, // Drifts gently downward
+        vx: Math.cos(backAngle + angleSpread) * sparkSpeed,
+        vy: Math.sin(backAngle + angleSpread) * sparkSpeed - 4, // slight airy buoyancy
         alpha: 0.95,
         life: 0.55 + Math.random() * 0.25,
         size: 1.5,
@@ -684,5 +668,6 @@ export default class FireflyNavigationSystem {
     this.sparks = [];
     this.path = [];
     this.activeDestination = null;
+    this.formation = null;
   }
 }

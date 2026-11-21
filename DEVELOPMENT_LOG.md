@@ -1660,3 +1660,50 @@ Implemented an enchanting, living pixel-art **Firefly Navigation System** that g
    - Test 12: Full save/backup compatibility (7 memories + fireflies preserved across export/import).
 2. **Production Build (`npm run build`)**:
    - **Result**: Passed with **Exit code 0** (78 modules transformed in 8.80s, zero syntax or bundling errors).
+
+---
+
+## Bug Fix: Firefly Navigation — Overhaul Formation to Strictly Lead Ahead Along Forward Path Tangent
+
+### 1. Root Cause Analysis
+During manual gameplay verification, the firefly navigation system exhibited follower/trailing behavior rather than acting as a guide leading ahead of Rocky. Investigation revealed four distinct root causes:
+1. **Discrete Waypoint Indexing (`closestIdx`) on Raycast-Smoothed Paths**:
+   - `smoothPath()` produces long straight-line segments (e.g. from waypoint A to waypoint B).
+   - `closestIdx` picked whichever discrete waypoint was closest to Rocky. Whenever Rocky passed waypoint A and walked along segment AB, `closestIdx` remained at A until Rocky passed the halfway point.
+   - Advancing `leadDistance = 75px` from waypoint A meant the lead target remained at `A + 75px`. If Rocky had already walked 150px past A, the target was computed 75px **behind** Rocky, causing fireflies to trail behind and chase him.
+2. **Scout Swooping Backward Target**:
+   - In `updateFireflies()`, when Rocky was off-path or lagging, the scout's target was calculated as `(leader.x + player.x) * 0.5`, explicitly flying backward toward Rocky and hovering over him like a companion pet.
+3. **Static World Coordinates for Cluster Offsets**:
+   - Flankers and Scout used fixed Cartesian offsets (`{ offsetX: -10, offsetY: 7 }`, `{ offsetX: 0, offsetY: -11 }`) in world space rather than offsets aligned to the forward path tangent vector.
+   - Moving South or West flipped the visual formation: positive Y offsets placed flankers ahead and the scout behind the leader, collapsing the leading wedge.
+4. **Static Downward Spark Particle Velocity**:
+   - Particles were given fixed downward drift (`vy: 12 + Math.random() * 14`) regardless of travel direction. When moving South, sparks fell in front of the leader rather than trailing backward toward Rocky.
+
+### 2. Architecture & Fix Implementation
+1. **Continuous Polyline Segment Projection (`findProjectedPointOnPath`)**:
+   - Created pure mathematical projection in `PathfindingSystem.js`.
+   - Projects Rocky's coordinates `(player.x, player.y)` onto the polyline path with sub-pixel precision: computes parameter `t = clamp(proj, 0, 1)`, exact projected coordinate `projPt`, segment index `segIndex`, forward unit tangent vector `(tangentX, tangentY)`, and orthogonal normal vector `(normalX, normalY)`.
+2. **Forward Path Advance Along Polylines (`advanceAlongPath`)**:
+   - Accurately steps forward along consecutive path segments from `projPt` by `advanceDist`.
+   - Naturally rounds 90° corners, corridors, and intersections, returning the exact lookahead point and forward tangent.
+3. **Tangent-Oriented Leading Formation (`calculateFireflyLeadingFormation`)**:
+   - **Leader**: Centers at `leadDistance = 75px` strictly ahead along the path tangent.
+   - **Scout (Vanguard)**: Advances `leadDistance + 26px = 101px` ahead along the path. Because it rounds corners first, the Scout visibly signals turns and corridor changes before Rocky and the cluster arrive.
+   - **Flankers (Wings)**: Trailing wedge positioned `14px` behind leader along the path tangent, offset `±12px` along the normal vector.
+   - Formation is strictly between 61px and 101px **ahead** of Rocky in all directions (East, West, South, North, diagonals).
+4. **Dynamic Speed Scaling & Staying Ahead**:
+   - Leader base speed increased to 200 px/s (faster than Rocky's 144 px/s); Scout base speed set to 235 px/s.
+   - When Rocky approaches (`dist < 75px`), fireflies dynamically accelerate up to 1.8x (`~320 px/s`), ensuring Rocky can never overrun them.
+5. **Stationary Waiting & Off-Path Re-Routing**:
+   - When Rocky stops, fireflies hold their formation 75px ahead and bob harmonically, never settling behind.
+   - When Rocky diverges (> 90px from the route), pathfinding immediately recalculates from Rocky's new position.
+6. **Path-Opposite Particle Stream**:
+   - Sparks are emitted with velocity pointing opposite to the path tangent (`-tangentX, -tangentY`) with slight airy buoyancy, creating a stardust trail guiding Rocky forward.
+7. **PWA Cache**:
+   - Bumped Service Worker cache version to `v22` in `public/sw.js`.
+
+### 3. Verification & Test Results
+- **Automated Unit Tests (`node tests/firefly.test.mjs`)**: **12/12 PASSED** with exit code 0.
+  - Test 9 verified forward leading in all 4 cardinal directions (East, West, South, North), 90° corner turn anticipation, and stationary waiting.
+- **Production Build (`npm run build`)**: **PASSED** with exit code 0.
+- **Playwright End-to-End Suite (`npm run test:e2e`)**: **14/14 PASSED** across Desktop Chrome & Mobile Landscape.
