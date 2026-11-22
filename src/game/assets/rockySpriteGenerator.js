@@ -513,6 +513,22 @@ export function generateCustomRockySpriteSheet(scene, outfitConfig = DEFAULT_OUT
   const { canvas } = generateCustomRockyCanvas(outfitConfig);
 
   if (scene.textures.exists(textureKey)) {
+    const existing = scene.textures.get(textureKey);
+    const source = existing && existing.source && existing.source[0];
+    if (source && source.image) {
+      const ctx = typeof source.image.getContext === 'function' ? source.image.getContext('2d') : null;
+      if (ctx) {
+        ctx.clearRect(0, 0, source.width || canvas.width, source.height || canvas.height);
+        ctx.drawImage(canvas, 0, 0);
+        try {
+          if (typeof source.update === 'function') {
+            source.update();
+          }
+        } catch {}
+        return textureKey;
+      }
+    }
+    // Fallback if not an updateable 2D canvas texture
     scene.textures.remove(textureKey);
   }
 

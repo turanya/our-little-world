@@ -40,6 +40,23 @@ A 2D pixel-art romantic adventure RPG set on the historical **BPUT (Biju Patnaik
 - **Automated Verification**:
   - Created comprehensive Node.js ESM test suite `tests/wardrobe.test.mjs` (9/9 test suites passed).
 
+### 2. Critical Bug Fix — Wardrobe Apply Outfit Game Freeze
+- **Diagnosed Root Cause**:
+  1. **WebGL Texture Destruction**: `generateCustomRockySpriteSheet` in `rockySpriteGenerator.js` was calling `scene.textures.remove(textureKey)` which executed `texture.destroy()`. This destroyed all 16 `Frame` objects in the Texture while Rocky's sprite and animations were actively using them.
+  2. **Stale Animation Lock (`ignoreIfPlaying = true`)**: `Player.js` called `this.play('rocky-idle-' + dir, true)`. Because `ignoreIfPlaying` was `true`, Phaser detected `this.currentAnim.key === key` and skipped restarting the animation. The sprite continued pointing to the destroyed Animation instance whose frames had `frame.source === null`, causing an uncaught `TypeError` in WebGL batch rendering / animation update loop on the very next RAF tick, immediately killing Phaser's game loop and permanently freezing the game.
+  3. **Duplicate/Zombie Player Event Handlers**: On scene transitions, previous `Player` instances were not destroyed or unsubscribed, causing zombie Player instances from inactive scenes to process outfit changes and corrupt textures.
+  4. **Canvas Focus Lost**: Clicking `[APPLY OUTFIT]` left HTML focus on a button being unmounted from the DOM, causing keyboard inputs to drop.
+- **Implemented Fixes**:
+  - `src/game/assets/rockySpriteGenerator.js`: If `textureKey` already exists, dynamically update the 2D canvas context in-place via `ctx.clearRect` and `ctx.drawImage` and invoke `source.update()` (`renderer.updateCanvasTexture`). Preserves all 16 `Frame` objects and WebGL textures with zero destroyed frames or null reference errors.
+  - `src/game/entities/Player.js`: Bound `shutdown` event to `this.destroy()` to prevent zombie event listeners across scenes. In `applyCustomOutfit()`, safely stopped running animations, regenerated texture in-place, re-initialized animations, and restarted the idle animation with `ignoreIfPlaying = false`.
+  - `src/components/WardrobeModal.jsx`: In `handleApply()`, calls `storyManager.setWardrobeOpen(false)` first, persists outfit, and invokes `refocusGameCanvas()` to return keyboard/gamepad focus to `#game-container canvas`. Added unmount cleanup effect.
+  - `public/sw.js`: Bumped cache version to `v28`.
+  - `tests/e2e/game.spec.js`: Updated Test 8 with full real interaction test: opening wardrobe, selecting preset, applying outfit, verifying modal closes and game is unfrozen, moving player south with WASD, reopening wardrobe, testing Escape key, applying second outfit, verifying immediate movement, checking save persistence in StoryManager and localStorage, and testing Journal modal pause/resume.
+- **Automated Verification**:
+  - `tests/wardrobe.test.mjs`: 9/9 unit tests passed.
+  - `tests/firefly.test.mjs`: 12/12 unit tests passed.
+  - `tests/e2e/game.spec.js`: Test 8 (Wardrobe Lifecycle & In-Game Outfit Change Verification) passed on both Desktop Chrome and Mobile Landscape.
+
 ---
 
 ## Milestone 15 — Plutone Mall Date: Moana 2 & Food Court

@@ -850,13 +850,17 @@ test.describe('Our Little World — Production Build Browser QA', () => {
     expect(wardrobeInfo.hasWardrobe).toBe(true);
     expect(wardrobeInfo.prompt).toBe('OPEN WARDROBE');
 
-    // 3. Open Wardrobe Interface
+    // 3. Position Rocky at Wardrobe and trigger interaction to open
     await page.evaluate(() => {
-      const story = window.__STORY_MANAGER__;
-      if (story) {
-        story.setWardrobeOpen(true);
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      if (scene?.player) {
+        scene.player.setPosition(11.1 * 32, 3.6 * 32);
       }
+      scene?.interactionSystem?.update();
+      scene?.interactionSystem?.handleAction();
     });
+    await page.waitForTimeout(300);
 
     // Verify Wardrobe Modal is visible with almirah theme
     await expect(page.locator('.wardrobe-dialog')).toBeVisible();
@@ -874,10 +878,83 @@ test.describe('Our Little World — Production Build Browser QA', () => {
 
     // 5. Click [APPLY OUTFIT]
     await page.getByRole('button', { name: /APPLY OUTFIT/i }).click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(300);
 
-    // Modal should close
+    // Modal should close cleanly
     await expect(page.locator('.wardrobe-dialog')).toBeHidden();
+
+    // Check player and scene state right after closing
+    const stateAfterClose = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      return {
+        isFrozen: scene?.player?.isFrozen,
+        isModalOpen: window.__STORY_MANAGER__?.isModalOpen(),
+        isDialogueOpen: scene?.interactionSystem?.isDialogueOpen,
+        inputEnabled: scene?.input?.enabled,
+        x: scene?.player?.x,
+        y: scene?.player?.y,
+      };
+    });
+
+    expect(stateAfterClose.isFrozen).toBe(false);
+    expect(stateAfterClose.isModalOpen).toBe(false);
+    expect(stateAfterClose.isDialogueOpen).toBe(false);
+    expect(stateAfterClose.inputEnabled).toBe(true);
+
+    // 6. Test movement immediately after Apply
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(350);
+    await page.keyboard.up('KeyS');
+
+    const posAfterMoveDown = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      return { x: scene?.player?.x, y: scene?.player?.y };
+    });
+    expect(posAfterMoveDown.y).toBeGreaterThan(stateAfterClose.y + 10);
+
+    // 7. Reposition near wardrobe and reopen
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      if (scene?.player) {
+        scene.player.setPosition(11.1 * 32, 3.6 * 32);
+      }
+      scene?.interactionSystem?.update();
+      scene?.interactionSystem?.handleAction();
+    });
+    await page.waitForTimeout(300);
+    await expect(page.locator('.wardrobe-dialog')).toBeVisible();
+
+    // 8. Test Escape key close
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(page.locator('.wardrobe-dialog')).toBeHidden();
+
+    // 9. Reopen and apply another outfit (Cozy Hoodie preset)
+    await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      scene?.interactionSystem?.update();
+      scene?.interactionSystem?.handleAction();
+    });
+    await page.waitForTimeout(300);
+    await expect(page.locator('.wardrobe-dialog')).toBeVisible();
+
+    await page.locator('.wardrobe-tab-btn', { hasText: 'Presets' }).click();
+    await page.waitForTimeout(200);
+    await page.locator('.wardrobe-item-card', { hasText: 'Cozy Hoodie' }).click();
+    await page.waitForTimeout(200);
+
+    await page.getByRole('button', { name: /APPLY OUTFIT/i }).click();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.wardrobe-dialog')).toBeHidden();
+
+    // Verify Rocky walks immediately after second outfit change
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(300);
+    await page.keyboard.up('KeyS');
 
     // Verify outfit state persisted in StoryManager and localStorage
     const savedOutfitState = await page.evaluate(() => {
@@ -887,13 +964,35 @@ test.describe('Our Little World — Production Build Browser QA', () => {
         top: custom?.top,
         bottom: custom?.bottom,
         footwear: custom?.footwear,
+        preset: custom?.preset,
         legacyOutfit: story.getOutfit ? story.getOutfit() : story.outfit,
       };
     });
 
-    expect(savedOutfitState.top).toBe('maroon_kurta');
-    expect(savedOutfitState.bottom).toBe('white_pajama');
-    expect(savedOutfitState.footwear).toBe('traditional_jutti');
+    expect(savedOutfitState.top).toBe('grey_hoodie');
+    expect(savedOutfitState.bottom).toBe('black_trackpants');
+    expect(savedOutfitState.footwear).toBe('black_sneakers');
+    expect(savedOutfitState.preset).toBe('cozy_hoodie');
     expect(savedOutfitState.legacyOutfit).toBe('casual');
+
+    // 10. Verify Journal modal still pauses and resumes cleanly
+    await page.keyboard.press('KeyJ');
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog', { name: /Journal/i })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog', { name: /Journal/i })).toBeHidden();
+
+    const postJournalState = await page.evaluate(() => {
+      const game = window.__PHASER_GAME__ || (window.Phaser?.GAMES ? Object.values(window.Phaser.GAMES)[0] : null);
+      const scene = game?.scene?.getScene('HimalayaInteriorScene');
+      return {
+        isFrozen: scene?.player?.isFrozen,
+        isModalOpen: window.__STORY_MANAGER__?.isModalOpen(),
+      };
+    });
+    expect(postJournalState.isFrozen).toBe(false);
+    expect(postJournalState.isModalOpen).toBe(false);
   });
 });

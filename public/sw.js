@@ -5,7 +5,7 @@
  */
 
 const CACHE_PREFIX = 'our-little-world-cache-';
-const CACHE_VERSION = 'v27';
+const CACHE_VERSION = 'v28';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const APP_SHELL_ASSETS = [

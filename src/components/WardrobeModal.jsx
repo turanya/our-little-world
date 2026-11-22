@@ -57,6 +57,49 @@ export default function WardrobeModal() {
     renderRockyPreviewCanvas(canvasRef.current, outfit, direction, 4);
   }, [isOpen, selectedTop, selectedBottom, selectedFootwear, direction]);
 
+  const refocusGameCanvas = useCallback(() => {
+    if (typeof document !== 'undefined') {
+      try {
+        const activeEl = document.activeElement;
+        if (activeEl && typeof activeEl.blur === 'function') {
+          activeEl.blur();
+        }
+        const canvas = document.querySelector('#game-container canvas');
+        if (canvas && typeof canvas.focus === 'function') {
+          canvas.focus();
+        }
+      } catch {}
+    }
+  }, []);
+
+  const handleClose = useCallback(() => {
+    try {
+      audioSystem.playDialogueBlip();
+    } catch {}
+    storyManager.setWardrobeOpen(false);
+    refocusGameCanvas();
+  }, [refocusGameCanvas]);
+
+  const handleApply = useCallback(() => {
+    try {
+      audioSystem.playDialogueOpen();
+    } catch {}
+
+    // 1. Close wardrobe modal immediately so locks release and pause clears
+    storyManager.setWardrobeOpen(false);
+
+    // 2. Persist custom outfit and update in-game sprite
+    storyManager.setCustomOutfit({
+      top: selectedTop,
+      bottom: selectedBottom,
+      footwear: selectedFootwear,
+      preset: activePreset,
+    });
+
+    // 3. Return focus to game canvas for seamless keyboard/gamepad navigation
+    refocusGameCanvas();
+  }, [selectedTop, selectedBottom, selectedFootwear, activePreset, refocusGameCanvas]);
+
   // Handle keyboard shortcut: Escape to close
   useEffect(() => {
     if (!isOpen) return;
@@ -70,29 +113,16 @@ export default function WardrobeModal() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, handleClose]);
 
-  const handleClose = useCallback(() => {
-    try {
-      audioSystem.playDialogueBlip();
-    } catch {}
-    storyManager.setWardrobeOpen(false);
+  // Ensure modal cleanup on component unmount
+  useEffect(() => {
+    return () => {
+      if (storyManager.isWardrobeOpen) {
+        storyManager.setWardrobeOpen(false);
+      }
+    };
   }, []);
-
-  const handleApply = useCallback(() => {
-    try {
-      audioSystem.playDialogueOpen();
-    } catch {}
-
-    storyManager.setCustomOutfit({
-      top: selectedTop,
-      bottom: selectedBottom,
-      footwear: selectedFootwear,
-      preset: activePreset,
-    });
-
-    storyManager.setWardrobeOpen(false);
-  }, [selectedTop, selectedBottom, selectedFootwear, activePreset]);
 
   const handleSelectTop = (topId) => {
     try {

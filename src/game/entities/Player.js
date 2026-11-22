@@ -63,6 +63,21 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         }
       });
     }
+
+    // Automatically clean up when scene shuts down to prevent zombie players
+    if (scene && scene.events) {
+      scene.events.once('shutdown', () => {
+        this.destroy();
+      });
+    }
+  }
+
+  destroy(fromScene) {
+    if (this.unsubscribeStory) {
+      this.unsubscribeStory();
+      this.unsubscribeStory = null;
+    }
+    super.destroy(fromScene);
   }
 
   preDestroy() {
@@ -194,37 +209,19 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   applyCustomOutfit(customOutfit) {
     if (!customOutfit || !this.scene) return;
     this.customOutfit = customOutfit;
+
+    // Safely stop current animation before texture pixel update
+    if (this.anims && typeof this.anims.stop === 'function') {
+      try {
+        this.anims.stop();
+      } catch {}
+    }
+
+    // Update texture in-place without destroying texture or frames
     generateCustomRockySpriteSheet(this.scene, customOutfit, 'rocky');
 
-    const anims = this.scene.anims;
-    const animDefs = [
-      { key: 'rocky-walk-down', frames: [0, 1, 2, 3] },
-      { key: 'rocky-idle-down', frames: [0] },
-      { key: 'rocky-walk-left', frames: [4, 5, 6, 7] },
-      { key: 'rocky-idle-left', frames: [4] },
-      { key: 'rocky-walk-right', frames: [8, 9, 10, 11] },
-      { key: 'rocky-idle-right', frames: [8] },
-      { key: 'rocky-walk-up', frames: [12, 13, 14, 15] },
-      { key: 'rocky-idle-up', frames: [12] },
-    ];
-
-    animDefs.forEach(({ key, frames }) => {
-      if (anims.exists(key)) anims.remove(key);
-      if (frames.length > 1) {
-        anims.create({
-          key,
-          frames: anims.generateFrameNumbers('rocky', { frames }),
-          frameRate: 8,
-          repeat: -1,
-        });
-      } else {
-        anims.create({
-          key,
-          frames: [{ key: 'rocky', frame: frames[0] }],
-          frameRate: 1,
-        });
-      }
-    });
+    // Ensure animations are defined on the scene
+    this.initAnimations(this.scene);
 
     this.animPrefix = 'rocky';
     this.setTexture('rocky');
@@ -232,7 +229,14 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       this.body.setSize(16, 10);
       this.body.setOffset(8, 22);
     }
-    this.play(`rocky-idle-${this.currentDirection}`, true);
+
+    // Restart idle animation cleanly (ignoreIfPlaying = false)
+    const animKey = `rocky-idle-${this.currentDirection || 'down'}`;
+    if (this.anims && typeof this.play === 'function') {
+      try {
+        this.play(animKey, false);
+      } catch {}
+    }
   }
 
   /**
